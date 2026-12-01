@@ -10,7 +10,7 @@ use Illuminate\View\View;
 class AdminAuditController extends Controller
 {
     /**
-     * System audit trail.
+     * Authentication and account lifecycle audit trail.
      *
      * Every row is a real activity_logs record (the page used to ship with a
      * hard-coded sample list). Filters are server side so the KPI cards, the
@@ -18,16 +18,21 @@ class AdminAuditController extends Controller
      */
     public function index(Request $request): View
     {
-        $search   = trim((string) $request->query('q', ''));
+        $search = trim((string) $request->query('q', ''));
         $category = (string) $request->query('cat', '');
-        $period   = (string) $request->query('period', 'all');
-        $userId   = (string) $request->query('user_id', '');
+        $period = (string) $request->query('period', 'all');
+        $userId = (string) $request->query('user_id', '');
 
-        if (! array_key_exists($category, ActivityLog::CATEGORY_PREFIXES)) {
+        if (! in_array($category, ['auth', 'account'], true)) {
             $category = '';
         }
 
-        $query = ActivityLog::query()->with(['user', 'actor']);
+        $auditQuery = ActivityLog::query()
+            ->where(function ($query) {
+                $query->inCategory('auth')
+                    ->orWhere(fn ($query) => $query->inCategory('account'));
+            });
+        $query = (clone $auditQuery)->with(['user', 'actor']);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -50,11 +55,11 @@ class AdminAuditController extends Controller
         }
 
         $rangeStart = match ($period) {
-            'today'  => now()->startOfDay(),
-            '7days'  => now()->subDays(6)->startOfDay(),
+            'today' => now()->startOfDay(),
+            '7days' => now()->subDays(6)->startOfDay(),
             '30days' => now()->subDays(29)->startOfDay(),
-            'month'  => now()->startOfMonth(),
-            default  => null,
+            'month' => now()->startOfMonth(),
+            default => null,
         };
 
         if ($rangeStart !== null) {
@@ -64,14 +69,14 @@ class AdminAuditController extends Controller
         $activities = (clone $query)->latest()->paginate(20)->withQueryString();
 
         $kpis = [
-            'total'            => ActivityLog::count(),
-            'today'            => ActivityLog::whereDate('created_at', today())->count(),
-            'authentications'  => ActivityLog::inCategory('auth')->count(),
-            'changes'          => $this->changeEvents()->count(),
+            'total' => (clone $auditQuery)->count(),
+            'today' => (clone $auditQuery)->whereDate('created_at', today())->count(),
+            'authentications' => (clone $auditQuery)->inCategory('auth')->count(),
+            'account_changes' => (clone $auditQuery)->inCategory('account')->count(),
         ];
 
-        $categories = collect(ActivityLog::CATEGORY_PREFIXES)
-            ->mapWithKeys(fn ($prefixes, $key) => [$key => ActivityLog::CATEGORY_LABELS[$key] ?? $key]);
+        $categories = collect(['auth', 'account'])
+            ->mapWithKeys(fn ($key) => [$key => ActivityLog::CATEGORY_LABELS[$key] ?? $key]);
 
         $users = User::orderBy('name')->get(['id', 'name', 'role']);
 
@@ -85,17 +90,5 @@ class AdminAuditController extends Controller
             'period',
             'userId'
         ));
-    }
-
-    /**
-     * Rows that record a create/change/delete anywhere in the system.
-     */
-    private function changeEvents()
-    {
-        return ActivityLog::where(function ($q) {
-            foreach (['%.created', '%.updated', '%.deleted', '%.restored', '%.approved', '%.rejected', '%.imported'] as $like) {
-                $q->orWhere('type', 'like', $like);
-            }
-        });
     }
 }

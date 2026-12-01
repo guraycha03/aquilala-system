@@ -47,6 +47,6 @@ PROMPT;
         return "REPORT CONTEXT:\n"
             . json_encode($digest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
             . "\n\nWrite the guide in " . ($language === 'tl' ? 'Tagalog' : 'English')
-            . " for the saved report titled \"" . (string) ($digest['title'] ?? 'Harvest Report') . "\".";
+            . " using only these report figures.";
     }
 }

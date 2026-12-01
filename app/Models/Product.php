@@ -147,6 +147,11 @@ class Product extends Model
         return $this->hasMany(ProductCropType::class);
     }
 
+    public function cropVarieties(): HasMany
+    {
+        return $this->hasMany(ProductCropVariety::class);
+    }
+
     public function quotationItems(): HasMany
     {
         return $this->hasMany(QuotationItem::class);

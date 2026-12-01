@@ -23,7 +23,7 @@
     @if($isSaved)
       @php
         $downloadBaseName = $downloadBaseName ?? $report->downloadBaseName();
-        $downloadFilename = $downloadBaseName . '-' . $language . '.html';
+        $downloadFilename = $downloadBaseName . '-' . $language . '.pdf';
       @endphp
       <div class="ahr-report-paper-host"
            data-report-id="{{ $report->id }}"
@@ -166,7 +166,7 @@
         panel.hidden = panel.getAttribute('data-lang-panel') !== language;
       });
       if (download) {
-        var filename = host.getAttribute('data-download-base-name') + '-' + language + '.html';
+        var filename = host.getAttribute('data-download-base-name') + '-' + language + '.pdf';
         download.href = host.getAttribute('data-download-base') + '?lang=' + language;
         download.setAttribute('download', filename);
         if (confirmFilename) confirmFilename.textContent = filename;
@@ -221,10 +221,16 @@
     function renderInsight(data) {
       aiBody.innerHTML = '';
 
-      var text = document.createElement('p');
-      text.className = 'ahr-ai-text';
-      text.textContent = data.text || '';
-      aiBody.appendChild(text);
+      String(data.text || '')
+        .split(/\r?\n/)
+        .map(function (line) { return line.trim(); })
+        .filter(function (line) { return line !== ''; })
+        .forEach(function (line) {
+          var text = document.createElement('p');
+          text.className = 'ahr-ai-text';
+          text.textContent = line.replace(/^- /, '');
+          aiBody.appendChild(text);
+        });
 
       var meta = document.createElement('div');
       meta.className = 'ahr-ai-meta';
@@ -324,7 +330,7 @@
 
     function startDownload() {
       var url = download.href;
-      var filename = download.getAttribute('download') || 'harvest-report.html';
+      var filename = download.getAttribute('download') || 'harvest-report.pdf';
       confirmOverlay.hidden = true;
 
       fetch(url, { credentials: 'same-origin' })

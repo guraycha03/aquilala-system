@@ -146,6 +146,17 @@
             justify-content: center;
         }
 
+        /* The one <main> landmark on every auth screen (WCAG 1.3.1 / "page
+           has a main landmark"). It re-declares body's centering so the card
+           stays positioned exactly as before — main is a pass-through flex
+           row that owns the full width. */
+        main.aq-main {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         /* Global: consistent, readable letter-spacing on all validation / feedback text */
         .field-error, .field-feedback, .form-error, .form-error-message,
         .form-errors, .form-errors li, .form-errors ul, .alert-error, .alert-error li,
@@ -182,6 +193,14 @@
         input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
         textarea {
             border-color: #e2e8f0;
+        }
+
+        /* Placeholder copy — the browser's default gray is ~2.9:1 against the
+           light fields, under the 4.5:1 WCAG AA minimum for normal text. */
+        input::placeholder,
+        textarea::placeholder {
+            color: #5b6860;
+            opacity: 1;
         }
 
         /* Global select/dropdown styling — white field, rounded corners, custom arrow,
@@ -350,6 +369,7 @@
 </head>
 <body class="@if(isset($hideVisualPane) && $hideVisualPane) auth-body--tall @endif"@if($captureShield ?? false) data-capture-shield @endif>
 
+    <main id="main-content" class="aq-main">
     <div class="auth-container @if(isset($hideVisualPane) && $hideVisualPane) auth-container--wide @endif">
         <div class="form-pane">
             
@@ -394,6 +414,7 @@
         </div>
         @endunless
     </div>
+    </main>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {

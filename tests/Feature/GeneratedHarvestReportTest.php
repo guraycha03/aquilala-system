@@ -7,10 +7,13 @@ use App\AI\Prompts\HarvestReportPrompt;
 use App\Models\GeneratedHarvestReport;
 use App\Models\HarvestReport;
 use App\Models\User;
+use App\Services\HarvestReportInsightService;
 use App\Services\HarvestReportNarrationService;
 use App\Services\HarvestReportTextService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -551,73 +554,13 @@ class GeneratedHarvestReportTest extends TestCase
         $download = $this->actingAs($this->admin)
             ->get(route('admin.harvests.reports.generated.download', [$saved, 'lang' => 'tl']))
             ->assertOk()
-            ->assertHeader('Content-Type', 'text/html; charset=utf-8');
+            ->assertHeader('Content-Type', 'application/pdf');
 
-        $downloadHtml = $download->getContent();
+        $pdf = $download->getContent();
 
-        $this->assertStringContainsString('lang="tl"', $downloadHtml);
-        $this->assertStringContainsString('Buod ng Tagapagpaganap', $downloadHtml);
-        $this->assertStringContainsString('-tl.html', (string) $download->headers->get('Content-Disposition'));
-
-        // The exported file is a formal report, not an AI process log.
-        // Strip the embedded logo bytes so base64 noise cannot skew the check.
-        $visibleDownload = preg_replace('/src="data:image\/png;base64,[^"]+"/', 'src="[logo]"', $downloadHtml);
-
-        $this->assertStringNotContainsString('AI', $visibleDownload);
-        $this->assertStringNotContainsString('AI-refined', $visibleDownload);
-        $this->assertStringNotContainsString('model', strtolower($visibleDownload));
-        $this->assertTrue(
-            str_contains($downloadHtml, 'Harvest Performance Report') || str_contains($downloadHtml, 'Ulat sa Pagganap ng Ani'),
-            'The exported report is missing its report-type heading.'
-        );
-        $this->assertTrue(
-            str_contains($downloadHtml, 'Mga pangunahing bilang') || str_contains($downloadHtml, 'Key figures'),
-            'The exported report is missing its key figures section.'
-        );
-        $this->assertStringContainsString('Lahat ng bilang ay mula', $downloadHtml);
-
-        // The exported document is laid out as three A4 sheets with frozen
-        // chart data, not as a single web page.
-        $this->assertSame(3, substr_count($downloadHtml, 'class="rp-sheet"'));
-        $this->assertStringContainsString('class="rp-donut"', $downloadHtml);
-        $this->assertStringContainsString('class="rp-donut-dry"', $downloadHtml);
-        $this->assertStringContainsString('class="rp-bar-wet"', $downloadHtml);
-        $this->assertStringContainsString('rp-table', $downloadHtml);
-        $this->assertStringContainsString('.rp-sheet::before', $downloadHtml);
-        $this->assertStringContainsString('height: 12px; background: #8faf94', $downloadHtml);
-        $this->assertStringContainsString('Anim na pananim na may pinakamataas na naitalang ani', $downloadHtml);
-        $this->assertStringContainsString('Mga ulat ng ani', $downloadHtml);
-        $this->assertStringContainsString('Kalahok sa saklaw', $downloadHtml);
-
-        // The preparer is the admin who generated the report, not the generic
-        // association name.
-        $this->assertStringContainsString('Report Admin', $downloadHtml);
-        $this->assertStringNotContainsString('<td>Aquilala Irrigators Association, Inc.</td>', $downloadHtml);
-
-        // Crop rows are alphabetical in the distribution table.
-        $table2At = strpos($downloadHtml, 'Table 2 — Distribution by crop');
-        if ($table2At === false) {
-            $table2At = strpos($downloadHtml, 'Talahanayan 2 — Pamamahagi ayon sa pananim');
-        }
-        $this->assertNotFalse($table2At);
-        $cornAt = strpos($downloadHtml, '>Corn</td>', $table2At);
-        $riceAt = strpos($downloadHtml, '>Rice</td>', $table2At);
-        $this->assertNotFalse($cornAt);
-        $this->assertNotFalse($riceAt);
-        $this->assertLessThan($riceAt, $cornAt);
-
-        // System-style caveats and the underscored signature line stay out of
-        // the official paper; the note sits below the sheets instead.
-        $this->assertStringNotContainsString('Member Participation', $downloadHtml);
-        $this->assertStringNotContainsString('Data Verification', $downloadHtml);
-        $this->assertStringNotContainsString('Recommendations', $downloadHtml);
-        $this->assertStringNotContainsString('______________________________', $downloadHtml);
-        $this->assertStringContainsString('class="rp-outside-note"', $downloadHtml);
-        $this->assertGreaterThan(
-            (int) strpos($downloadHtml, 'Page 3 / 3'),
-            (int) strpos($downloadHtml, 'class="rp-outside-note"')
-        );
-        $this->assertStringNotContainsString('data-lang-btn=', $downloadHtml);
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertStringContainsString('-tl.pdf', (string) $download->headers->get('Content-Disposition'));
+        $this->assertGreaterThan(1000, strlen($pdf));
     }
 
     public function test_report_language_choice_is_saved_and_used_for_download(): void
@@ -643,16 +586,14 @@ class GeneratedHarvestReportTest extends TestCase
         $this->assertStringContainsString('Download report', $showHtml);
         $this->assertStringContainsString('id="ahr-download-confirm"', $showHtml);
         $this->assertStringContainsString('data-download-base-name=', $showHtml);
-        $this->assertStringContainsString('-tl.html', $showHtml);
+        $this->assertStringContainsString('-tl.pdf', $showHtml);
 
-        $downloadHtml = $this->actingAs($this->admin)
+        $download = $this->actingAs($this->admin)
             ->get(route('admin.harvests.reports.generated.download', $saved))
             ->assertOk()
-            ->getContent();
+            ->assertHeader('Content-Type', 'application/pdf');
 
-        $this->assertStringContainsString('lang="tl"', $downloadHtml);
-        $this->assertStringContainsString('Ulat sa Pagganap ng Ani', $downloadHtml);
-        $this->assertStringContainsString('Buod ng Tagapagpaganap', $downloadHtml);
+        $this->assertStringStartsWith('%PDF-', $download->getContent());
     }
 
     public function test_an_admin_cannot_read_another_admins_saved_report(): void
@@ -765,6 +706,9 @@ class GeneratedHarvestReportTest extends TestCase
         $this->assertStringContainsString('Why this result', $payload['text']);
         $this->assertStringContainsString('9.50 MT', $payload['text']);
         $this->assertStringContainsString('Rice', $payload['text']);
+        $this->assertStringContainsString('Year covered', $payload['text']);
+        $this->assertStringContainsString('Season with more harvest', $payload['text']);
+        $this->assertStringContainsString('How the land performed', $payload['text']);
         $this->assertFalse($payload['cached']);
 
         $cached = $this->actingAs($this->admin)
@@ -772,9 +716,96 @@ class GeneratedHarvestReportTest extends TestCase
             ->assertOk()
             ->json();
 
-        $this->assertTrue($cached['cached']);
+        $this->assertFalse($cached['cached']);
         $this->assertSame($payload['text'], $cached['text']);
-        $this->assertSame('fallback', $saved->fresh()->aiInsightFor('en')['source']);
+        $this->assertSame([], $saved->fresh()->aiInsightFor('en'));
+    }
+
+    public function test_saved_report_fallback_is_retried_when_a_provider_becomes_available(): void
+    {
+        $this->seedHarvests();
+        $saved = $this->generateSavedReport();
+
+        $unavailable = Mockery::mock(AiLlmClient::class);
+        $unavailable->shouldReceive('completeJson')->once()->andReturn(null);
+        $unavailable->shouldReceive('available')->once()->andReturn(false);
+        $unavailable->shouldReceive('provider')->once()->andReturn('groq');
+
+        $fallback = (new HarvestReportInsightService($unavailable))->forReport($saved->fresh(), 'en');
+        $this->assertSame('fallback', $fallback['source']);
+        $this->assertSame([], $saved->fresh()->aiInsightFor('en'));
+
+        $raw = json_encode([
+            'text' => "- Report scope: 2 records and 9.50 MT are saved.\n"
+                . "- Why this result: only the selected records were used.\n"
+                . "- Year with the most harvest: 2026 had 9.50 MT. The records do not state the cause.\n"
+                . "- Season with more harvest: wet season 9.50 MT (100%) and dry season 0.00 MT (0%). The records do not state the cause.\n"
+                . "- Main crops: Rice contributes 6.00 MT, Corn 3.50 MT.\n"
+                . "- Land productivity: 2.50 ha produced 9.50 MT.",
+        ], JSON_UNESCAPED_UNICODE);
+
+        $available = Mockery::mock(AiLlmClient::class);
+        $available->shouldReceive('completeJson')->once()->andReturn([
+            'raw' => $raw,
+            'model' => 'available-model',
+        ]);
+        $payload = (new HarvestReportInsightService($available))->forReport($saved->fresh(), 'en');
+
+        $this->assertSame('ai', $payload['source']);
+        $this->assertSame('available-model', $payload['model']);
+    }
+
+    public function test_preview_insight_uses_the_current_filter_selection_and_llm(): void
+    {
+        $this->seedHarvests();
+        Config::set('services.ai.provider', 'groq');
+        Config::set('services.groq.key', 'test-key');
+        Config::set('services.groq.harvest_model', 'harvest-test-model');
+        $raw = json_encode([
+            'text' => "- Report scope: 1 record and 6.00 MT are saved.\n"
+                . "- Why this result: only the selected records were used.\n"
+                . "- Year with the most harvest: 2026 recorded 6.00 MT. The records do not state the cause.\n"
+                . "- Season with more harvest: wet season 6.00 MT and dry season 0.00 MT.\n"
+                . "- Main crops: Rice contributed 6.00 MT.\n"
+                . "- Land productivity: 1.50 ha produced 6.00 MT.",
+        ], JSON_UNESCAPED_UNICODE);
+
+        Http::fake([
+            'api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => $raw]]],
+            ]),
+        ]);
+
+        $payload = $this->actingAs($this->admin)
+            ->postJson(route('admin.harvests.reports.generate.insight'), [
+                'filters' => [
+                    'q' => '',
+                    'farmer' => '',
+                    'month' => '',
+                    'year' => '',
+                    'crop' => '',
+                    'years' => ['2026'],
+                    'crops' => ['Rice'],
+                    'season' => 'wet',
+                    'filtersOpen' => true,
+                ],
+                'language' => 'en',
+            ])
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('ai', $payload['source']);
+        $this->assertSame('harvest-test-model', $payload['model']);
+        $this->assertSame('AI-assisted explanation', $payload['source_label']);
+        $this->assertStringContainsString('6.00 MT', $payload['text']);
+        Http::assertSent(function ($request) {
+            $messages = $request->data()['messages'] ?? [];
+            $userMessage = collect($messages)->firstWhere('role', 'user')['content'] ?? '';
+
+            return str_contains($request->url(), 'api.groq.com')
+                && ($request->data()['model'] ?? null) === 'harvest-test-model'
+                && str_contains($userMessage, '"yield_tons": "6.00"');
+        });
     }
 
     public function test_grounded_ai_insight_is_cached_per_language(): void

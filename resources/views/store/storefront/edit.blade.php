@@ -625,7 +625,17 @@
                                 :selected-crops="old('crop_types', $product->cropTypes->pluck('crop_type')->all())"
                                 id="crop_types"
                             />
-                            <span class="hint">Checked crops can use this product in cost quotations. Open the list to check or uncheck crops.</span>
+                            <span class="hint">Checked crops can use this product in cost quotations. Open the list to search, select all, or type several crop names at once.</span>
+                        </div>
+
+                        <div class="form-group col-12">
+                            <label>Recommended Varieties <span class="hint">(seeds and planting products only)</span></label>
+                            <x-product-variety-multiselect
+                                :varieties-by-crop="$varietiesByCrop"
+                                :selected-varieties="old('crop_varieties', $selectedVarieties)"
+                                id="crop_varieties"
+                            />
+                            <span class="hint">Choose specific varieties only when this seed does not suit every variety of its selected crops.</span>
                         </div>
 
                         <div class="form-group col-12">

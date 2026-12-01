@@ -142,6 +142,7 @@ class CostQuotationEngine
         $products = $this->resolveProducts(
             $cropType,
             $season,
+            $input['variety_key'] ?? null,
             $storeOwner?->id,
             $selectedIds,
             $input['excluded_products'] ?? []
@@ -571,12 +572,13 @@ class CostQuotationEngine
     private function resolveProducts(
         string $cropType,
         string $season,
+        ?string $varietyKey,
         ?int $storeId,
         array $selectedIds,
         array $excludedIds = []
     ): \Illuminate\Support\Collection
     {
-        $query = Product::active()->with(['category.parent', 'cropTypes', 'decisionFormulas']);
+        $query = Product::active()->with(['category.parent', 'cropTypes', 'cropVarieties', 'decisionFormulas']);
 
         if (!empty($selectedIds)) {
             $query->whereIn('id', $selectedIds);
@@ -624,17 +626,17 @@ class CostQuotationEngine
         $quotables = app(QuotableProductService::class);
         $candidates = $query->get();
         $products = $candidates
-            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $season))
+            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $season, $varietyKey))
             ->values();
 
         if ($selectedIds !== [] && $products->count() !== count(array_unique($selectedIds))) {
             throw ValidationException::withMessages([
-                'selected_products' => 'One or more selected products are not available for this crop and season.',
+                'selected_products' => 'One or more selected products are not available for this crop, variety and season.',
             ]);
         }
         if ($products->isEmpty() && $excludedIds !== []) {
             throw ValidationException::withMessages([
-                'selected_products' => 'No other products are available for this crop and season. Choose a product or change the crop or season.',
+                'selected_products' => 'No other products are available for this crop, variety and season. Choose a product or change the crop, variety or season.',
             ]);
         }
 

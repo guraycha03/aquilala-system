@@ -141,6 +141,9 @@
         var mode = c.getAttribute('data-tmp-mode');
         if (document.documentElement) document.documentElement.setAttribute('data-theme', mode);
         var darkStylesheet = document.getElementById('aqDarkModeStylesheet');
+        if (darkStylesheet && !darkStylesheet.getAttribute('href') && darkStylesheet.dataset.href) {
+          darkStylesheet.setAttribute('href', darkStylesheet.dataset.href);
+        }
         if (darkStylesheet) darkStylesheet.media = mode === 'dark' ? 'all' : 'not all';
         applySidebarForMode(mode);
         markActive(mode);

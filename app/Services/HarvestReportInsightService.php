@@ -5,6 +5,7 @@ namespace App\Services;
 use App\AI\AiLlmClient;
 use App\AI\Prompts\HarvestReportInsightPrompt;
 use App\Models\GeneratedHarvestReport;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -32,6 +33,7 @@ class HarvestReportInsightService
         if (
             is_string($cached['text'] ?? null)
             && trim((string) $cached['text']) !== ''
+            && ($cached['source'] ?? null) === 'ai'
             && ($cached['hash'] ?? null) === $hash
         ) {
             return $this->result(
@@ -43,6 +45,61 @@ class HarvestReportInsightService
             );
         }
 
+        $result = $this->generate($digest, $language);
+
+        if ($result['source'] === 'ai') {
+            $this->cache($report, $language, [
+                'text' => $result['text'],
+                'source' => $result['source'],
+                'model' => $result['model'],
+                'hash' => $hash,
+                'generated_at' => now()->toIso8601String(),
+            ]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Generate an uncached insight for the current report-builder selection.
+     *
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $visual
+     * @param  array<string, mixed>  $filters
+     * @return array{text: string, source: string, source_label: string, model: ?string, cached: bool, language: string}
+     */
+    public function forPreview(array $context, array $visual, array $filters, string $language): array
+    {
+        $language = $language === 'tl' ? 'tl' : 'en';
+        $digest = $this->digestData($context, $visual, $filters, '');
+
+        return $this->generate($digest, $language);
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $visual
+     * @param  array<string, mixed>  $filters
+     * @return array{text: string, source: string, source_label: string, model: ?string, cached: bool, language: string}
+     */
+    public function fallbackForPreview(array $context, array $visual, array $filters, string $language = 'en'): array
+    {
+        $language = $language === 'tl' ? 'tl' : 'en';
+        $digest = $this->digestData($context, $visual, $filters, '');
+
+        return $this->result($this->fallback($digest, $language), 'fallback', null, false, $language);
+    }
+
+    /**
+     * @param  array<string, mixed>  $digest
+     * @return array{text: string, source: string, source_label: string, model: ?string, cached: bool, language: string}
+     */
+    private function generate(array $digest, string $language): array
+    {
+        if ((int) $digest['reports'] === 0) {
+            return $this->result($this->fallback($digest, $language), 'fallback', null, false, $language);
+        }
+
         $text = '';
         $model = null;
         $source = 'fallback';
@@ -52,10 +109,7 @@ class HarvestReportInsightService
                 [
                     ['role' => 'system', 'content' => HarvestReportInsightPrompt::system()],
                     ['role' => 'user', 'content' => HarvestReportInsightPrompt::user($digest, $language)],
-                ],
-                1000,
-                40,
-                $this->model()
+                ]
             );
 
             $decoded = $this->decode((string) ($completion['raw'] ?? ''));
@@ -65,23 +119,29 @@ class HarvestReportInsightService
                 $text = $candidate;
                 $model = $completion['model'] ?? null;
                 $source = 'ai';
+            } elseif ($completion !== null) {
+                Log::warning('Harvest report insight model reply failed the grounding checks.', [
+                    'model' => $completion['model'] ?? null,
+                    'decoded_json' => is_array($decoded),
+                    'candidate_length' => strlen($candidate),
+                ]);
+            }
+
+            if ($completion === null && ! $this->llm->available()) {
+                Log::warning('Harvest report insight is using the report-based explanation because no AI provider key is configured.', [
+                    'provider' => $this->llm->provider(),
+                ]);
             }
         } catch (Throwable $error) {
-            // A provider outage must never break the file viewer.
+            Log::warning('Harvest report insight generation failed.', [
+                'exception' => $error::class,
+            ]);
             $text = '';
         }
 
         if ($text === '') {
             $text = $this->fallback($digest, $language);
         }
-
-        $this->cache($report, $language, [
-            'text' => $text,
-            'source' => $source,
-            'model' => $model,
-            'hash' => $hash,
-            'generated_at' => now()->toIso8601String(),
-        ]);
 
         return $this->result($text, $source, $model, false, $language);
     }
@@ -93,8 +153,29 @@ class HarvestReportInsightService
     {
         $context = is_array($report->context) ? $report->context : [];
         $visual = is_array($context['visual'] ?? null) ? $context['visual'] : [];
-        $totals = is_array($context['totals'] ?? null) ? $context['totals'] : [];
         $filters = is_array($report->filters) ? $report->filters : [];
+
+        return $this->digestData(
+            $context,
+            $visual,
+            $filters,
+            $report->created_at?->format('F j, Y') ?? ''
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $visual
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    private function digestData(
+        array $context,
+        array $visual,
+        array $filters,
+        string $issuedOn
+    ): array {
+        $totals = is_array($context['totals'] ?? null) ? $context['totals'] : [];
 
         // These are the same aggregates the paper itself renders, so every
         // explanation point can be checked against a figure on the report.
@@ -123,11 +204,9 @@ class HarvestReportInsightService
         $costPerTon = trim((string) ($totals['expenses_per_ton'] ?? ($visual['cost_per_mt'] ?? '')));
 
         return [
-            'title' => $report->displayTitle(),
             'years' => $selectedYears,
             'season' => (string) ($filters['season'] ?? 'all'),
             'filter_crop' => (string) ($filters['crop'] ?? ''),
-            'prepared_by' => (string) ($context['prepared_by'] ?? ($report->user?->name ?? '')),
             'reports' => (int) ($totals['reports'] ?? ($visual['total_records'] ?? 0)),
             'farmers' => (int) ($totals['farmers'] ?? ($visual['total_farmers'] ?? 0)),
             'crops' => (int) ($coverageCrops > 0 ? $coverageCrops : $crops->count()),
@@ -160,7 +239,7 @@ class HarvestReportInsightService
             ])->all(),
             'first_harvest' => (string) ($visual['first_harvest'] ?? ''),
             'last_harvest' => (string) ($visual['last_harvest'] ?? ''),
-            'issued_on' => $report->created_at?->format('F j, Y') ?? '',
+            'issued_on' => $issuedOn,
         ];
     }
 
@@ -192,10 +271,34 @@ class HarvestReportInsightService
             }
         }
 
-        return substr_count($text, 'MT') >= 3
-            && str_contains($text, (string) $digest['yield_tons'])
-            && str_contains($text, (string) $digest['reports'])
-            && str_contains($text, (string) $digest['top_crop_yield_mt']);
+        $requiredFigures = [
+            (string) $digest['yield_tons'],
+            (string) $digest['reports'],
+            (string) $digest['top_crop_yield_mt'],
+            (string) $digest['wet_yield_mt'],
+            (string) $digest['dry_yield_mt'],
+        ];
+
+        if ((string) $digest['top_crop'] !== '') {
+            $requiredFigures[] = (string) $digest['top_crop'];
+        }
+
+        $topYear = collect($digest['year_breakdown'] ?? [])
+            ->sortByDesc(fn ($row) => (float) ($row['yield_mt'] ?? 0))
+            ->first();
+
+        if (is_array($topYear)) {
+            $requiredFigures[] = (string) $topYear['year'];
+            $requiredFigures[] = (string) $topYear['yield_mt'];
+        }
+
+        foreach (array_unique($requiredFigures) as $figure) {
+            if ($figure !== '' && ! str_contains($text, $figure)) {
+                return false;
+            }
+        }
+
+        return substr_count($text, 'MT') >= 3;
     }
 
     /**
@@ -296,7 +399,9 @@ class HarvestReportInsightService
             $seasonLine,
             $cropLine,
             $landLine,
-            "- What to remember: this guide is based on the report saved {$digest['issued_on']}. The report paper remains the official record.",
+            ($digest['issued_on'] !== ''
+                ? "- What to remember: this guide is based on the report saved {$digest['issued_on']}. The report paper remains the official record."
+                : '- What to remember: this guide uses the harvest records currently selected. The generated report remains the official record.'),
         ];
     }
 
@@ -376,7 +481,9 @@ class HarvestReportInsightService
             $seasonLine,
             $cropLine,
             $landLine,
-            "- Paalala: ang gabay na ito ay batay sa ulat na nai-save noong {$digest['issued_on']}. Ang papel ng ulat ang nananatiling opisyal na talaan.",
+            ($digest['issued_on'] !== ''
+                ? "- Paalala: ang gabay na ito ay batay sa ulat na nai-save noong {$digest['issued_on']}. Ang papel ng ulat ang nananatiling opisyal na talaan."
+                : '- Paalala: ginagamit ng gabay na ito ang mga kasalukuyang napiling talaan ng ani. Ang ulat na ginawa ang nananatiling opisyal na talaan.'),
         ];
     }
 
@@ -400,13 +507,6 @@ class HarvestReportInsightService
         $decoded = json_decode($match[0], true);
 
         return is_array($decoded) ? $decoded : null;
-    }
-
-    private function model(): ?string
-    {
-        $model = trim((string) config('services.groq.harvest_model', ''));
-
-        return $model !== '' ? $model : null;
     }
 
     /**

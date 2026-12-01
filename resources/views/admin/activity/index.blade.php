@@ -1,6 +1,6 @@
 @extends('layouts.sidebar')
 
-@section('title', 'Activity History')
+@section('title', 'Association Activity')
 
 @section('content')
 <style>
@@ -63,8 +63,11 @@
 </style>
 
 <div class="header-panel" style="margin-bottom: 10px;">
-  <h1 style="font-size: 24px; font-weight: 700; color: #1e2922; margin: 0 0 4px 0;">Activity History</h1>
-  <p style="color: #606d64; font-size: 14px; margin: 0;">All user actions across the system — quotations, crops, products, and more.</p>
+  <h1 style="font-size: 24px; font-weight: 700; color: #1e2922; margin: 0 0 4px 0;">Association Activity</h1>
+  <p style="color: #606d64; font-size: 14px; margin: 0;">
+    Actions performed by admins and farmers. Store-owner activity is excluded.
+    <a href="{{ route('admin.audit.index') }}" style="color: #39734b; font-weight: 600;">View account &amp; sign-in audit</a>
+  </p>
 </div>
 
 <!-- Filters (shared .table-toolbar + .btn-filter collapse — auto-applies on change) -->
@@ -76,7 +79,7 @@
   </button>
   <div class="filter-panel" data-fc-panel hidden>
   <select name="user_id" aria-label="User" onchange="this.form.submit()">
-    <option value="">All Users</option>
+    <option value="">All Admins &amp; Farmers</option>
     @foreach($users as $u)
       <option value="{{ $u->id }}" {{ $userFilter == $u->id ? 'selected' : '' }}>
         {{ $u->name }} ({{ ucfirst(str_replace('_', ' ', $u->role)) }})
@@ -85,7 +88,7 @@
   </select>
 
   <select name="type" aria-label="Activity type" onchange="this.form.submit()">
-    <option value="">All Activity Types</option>
+    <option value="">All Association Activity Types</option>
     @foreach($activityTypes as $type)
       <option value="{{ $type }}" {{ $typeFilter === $type ? 'selected' : '' }}>
         {{ str_replace('.', ' → ', ucfirst(str_replace('_', ' ', $type))) }}
@@ -143,12 +146,12 @@
       <svg viewBox="0 0 24 24" width="40" height="40" stroke="#cbd5e1" stroke-width="1.5" fill="none" style="margin-bottom: 12px;">
         <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
       </svg>
-      <p style="font-size: 15px; font-weight: 600; color: #64748b; margin: 0 0 4px 0;">No Activity Found</p>
+      <p style="font-size: 15px; font-weight: 600; color: #64748b; margin: 0 0 4px 0;">No Association Activity Found</p>
       <p style="font-size: 13px; margin: 0;">
         @if($userFilter || $typeFilter)
           No activities match your current filters. Try adjusting the filters above.
         @else
-          No user activities have been recorded yet.
+          No admin or farmer activity has been recorded yet.
         @endif
       </p>
     </div>

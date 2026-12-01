@@ -70,6 +70,6 @@ class GeneratedHarvestReport extends Model
 
     public function downloadFilename(string $language): string
     {
-        return $this->downloadBaseName() . '-' . $language . '.html';
+        return $this->downloadBaseName() . '-' . $language . '.pdf';
     }
 }

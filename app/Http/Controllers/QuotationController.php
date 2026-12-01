@@ -15,6 +15,7 @@ use App\Services\ActivityLogger;
 use App\Services\CostQuotationEngine;
 use App\Services\StoreDemandService;
 use App\Services\CropLibraryService;
+use App\Services\ProductVarietyService;
 use App\Services\QuotableProductService;
 use App\Support\CropPalette;
 use Illuminate\Http\Request;
@@ -483,7 +484,8 @@ PROMPT;
 
         $cropTypes = $allCrops;
         $preselectedProduct = null;
-        $productSeasonsByCrop = [];
+        $selectedProductOptions = [];
+        $preselectedProductSelected = false;
         $selSeason = SeasonHelper::getCurrentSeason();
 
         // Product-first entry from a product information page. The product,
@@ -498,36 +500,78 @@ PROMPT;
             }
 
             $preselectedProduct = $quotables->contextFor($product);
-            $cropTypes = $preselectedProduct['crops'];
-            $productSeasonsByCrop = $preselectedProduct['seasons_by_crop'];
-            $selSeason = count($preselectedProduct['seasons']) === 1
-                ? $preselectedProduct['seasons'][0]
-                : null;
+            $preselectedProduct['selection_option'] = $quotables->selectionOptionFor($product);
+
+            $oldSelectedIds = json_decode((string) $request->session()->getOldInput('selected_product_ids', '[]'), true);
+            $oldDeselectedIds = json_decode((string) $request->session()->getOldInput('deselected_product_ids', '[]'), true);
+            $oldSelectedIds = is_array($oldSelectedIds) ? $oldSelectedIds : [];
+            $oldDeselectedIds = is_array($oldDeselectedIds) ? $oldDeselectedIds : [];
+            $selectedIds = collect($oldSelectedIds)
+                ->map(fn ($id) => filter_var($id, FILTER_VALIDATE_INT))
+                ->filter(fn ($id) => $id !== false && $id > 0)
+                ->unique()
+                ->values()
+                ->all();
+            $deselectedIds = collect($oldDeselectedIds)
+                ->map(fn ($id) => filter_var($id, FILTER_VALIDATE_INT))
+                ->filter(fn ($id) => $id !== false && $id > 0)
+                ->unique()
+                ->values()
+                ->all();
+            $selectedIds = array_values(array_diff($selectedIds, $deselectedIds));
+
+            if (! in_array($product->id, $deselectedIds, true)
+                && ! in_array($product->id, $selectedIds, true)) {
+                $selectedIds[] = $product->id;
+            }
+
+            $selectedProductOptions = Product::with(['category.parent', 'cropTypes', 'decisionFormulas'])
+                ->whereIn('id', $selectedIds)
+                ->get()
+                ->filter(fn (Product $selectedProduct) => $quotables->isQuotable($selectedProduct))
+                ->map(fn (Product $selectedProduct) => $quotables->selectionOptionFor($selectedProduct))
+                ->values()
+                ->all();
+
+            $selectedCrops = collect($selectedProductOptions)->flatMap(fn ($option) => $option['crops'])->unique()->all();
+            $cropTypes = array_values(array_filter(
+                $allCrops,
+                fn ($crop) => in_array($crop, $selectedCrops, true)
+            ));
+            if ($cropTypes === []) {
+                $cropTypes = $allCrops;
+            }
+
+            $preselectedProductSelected = collect($selectedProductOptions)
+                ->contains(fn ($option) => $option['id'] === $product->id);
+            $selectedSeasons = collect($selectedProductOptions)
+                ->flatMap(fn ($option) => collect($option['seasons_by_crop'])->flatten())
+                ->unique()
+                ->values();
+            $selSeason = $selectedSeasons->count() === 1 ? $selectedSeasons->first() : null;
         }
 
-        // Season compatibility per crop, taken directly from the crop
-        // library's own `seasons` field (wet/dry). Nothing is invented.
+        // The global crop library provides variety and season metadata even
+        // when a product-first request initially shows only a subset.
         $cropSeasons = [];
         $cropVarieties = [];
-        foreach ($cropTypes as $cropName) {
+        foreach ($allCrops as $cropName) {
             $entry = $library->forName($cropName);
             $cropSeasons[$cropName] = $entry
                 ? array_values(array_intersect(['wet', 'dry'], (array) ($entry['seasons'] ?? [])))
                 : ['wet', 'dry'];
-            if ($preselectedProduct) {
-                $cropSeasons[$cropName] = array_values(array_intersect(
-                    $cropSeasons[$cropName],
-                    $productSeasonsByCrop[$cropName] ?? []
-                ));
-            }
             $cropVarieties[$cropName] = $library->varietiesFor($cropName);
         }
 
         return view('farmer.quotations.request', [
             'cropTypes'          => $cropTypes,
+            'allCropTypes'       => $allCrops,
             'cropSeasons'        => $cropSeasons,
             'cropVarieties'      => $cropVarieties,
+            'varietyOptionsByCrop' => app(ProductVarietyService::class)->optionsByCrop($allCrops),
             'preselectedProduct' => $preselectedProduct,
+            'selectedProductOptions' => $selectedProductOptions,
+            'preselectedProductSelected' => $preselectedProductSelected,
             'selSeason'          => $selSeason,
         ]);
     }
@@ -540,9 +584,15 @@ PROMPT;
         $validated = $request->validate([
             'crop_type' => ['required', 'string', 'max:255'],
             'season' => ['required', 'in:wet,dry'],
+            'variety_key' => ['nullable', 'string', 'max:60'],
         ]);
 
         $cropType = ucwords(strtolower(trim($validated['crop_type'])));
+        $varietyKey = $validated['variety_key'] ?? CropLibraryService::GENERAL_VARIETY_KEY;
+        if ($varietyKey !== null
+            && ! app(CropLibraryService::class)->varietyByKey($cropType, $varietyKey)) {
+            return response()->json(['message' => 'Select a valid variety for this crop.'], 422);
+        }
 
         $products = Product::select('products.id', 'products.name', 'products.sku', 'products.price', 'products.price_unit', 'products.stock_quantity', 'products.stock_unit', 'products.brand', 'products.status', 'products.category_id', 'products.package_size', 'products.package_unit', 'products.recommended_season')
             ->where(function ($query) use ($cropType, $validated) {
@@ -555,23 +605,12 @@ PROMPT;
             })
             ->whereIn('products.recommended_season', [$validated['season'], 'both'])
             ->where('products.status', 'active')
-            ->with(['category.parent', 'cropTypes', 'decisionFormulas'])
+            ->with(['category.parent', 'cropTypes', 'cropVarieties', 'decisionFormulas'])
             ->distinct()
             ->get()
-            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $validated['season']))
+            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $validated['season'], $varietyKey))
             ->values()
-            ->map(fn ($p) => [
-                'id' => $p->id,
-                'name' => $p->display_name,
-                'sku' => $p->sku,
-                'price' => $p->price,
-                'price_unit' => $p->price_unit,
-                'stock_quantity' => $p->stock_quantity,
-                'stock_unit' => $p->stock_unit,
-                'brand' => $p->brand,
-                'category' => $p->category_display_name,
-                'in_stock' => $p->stock_quantity > 0,
-            ]);
+            ->map(fn (Product $product) => $quotables->selectionOptionFor($product));
 
         return response()->json($products);
     }
@@ -605,12 +644,18 @@ PROMPT;
         $library = app(CropLibraryService::class);
         $varietyKey = $validated['variety_key'] ?? null;
         $varietyOpt = $library->varietyByKey($cropType, $varietyKey);
+        if ($varietyKey !== null && $varietyKey !== '' && ! $varietyOpt) {
+            return back()->withErrors([
+                'variety_key' => 'Select a valid variety for this crop.',
+            ])->withInput();
+        }
         if (! $varietyOpt) {
             $varietyOpt = $library->varietiesFor($cropType)[0] ?? null;
         }
         $validated['crop_type'] = $cropType;
         $validated['variety'] = $varietyOpt['name'] ?? ($validated['variety'] ?? CropLibraryService::GENERAL_VARIETY);
         $validated['variety_key'] = $varietyOpt['key'] ?? ($varietyKey ?? CropLibraryService::GENERAL_VARIETY_KEY);
+        $varietyKey = $validated['variety_key'];
 
         // Parse selected product IDs, then re-check every hidden-input id.
         // The browser can preselect a product, but only the server decides
@@ -639,7 +684,7 @@ PROMPT;
             $requestedIds = array_values(array_unique($requestedIds));
 
             if ($requestedIds !== []) {
-                $products = Product::with(['category.parent', 'cropTypes', 'decisionFormulas'])
+                $products = Product::with(['category.parent', 'cropTypes', 'cropVarieties', 'decisionFormulas'])
                     ->whereIn('id', $requestedIds)
                     ->get()
                     ->keyBy('id');
@@ -647,12 +692,17 @@ PROMPT;
                 $invalid = collect($requestedIds)->contains(function (int $id) use ($products, $quotables, $cropType, $validated) {
                     $product = $products->get($id);
 
-                    return ! $product || ! $quotables->isCompatible($product, $cropType, $validated['season']);
+                    return ! $product || ! $quotables->isCompatible(
+                        $product,
+                        $cropType,
+                        $validated['season'],
+                        $validated['variety_key']
+                    );
                 });
 
                 if ($invalid) {
                     return back()->withErrors([
-                        'selected_product_ids' => 'One or more selected products are not available for this crop and season.',
+                        'selected_product_ids' => 'One or more selected products are not available for this crop, variety and season.',
                     ])->withInput();
                 }
 
@@ -685,6 +735,7 @@ PROMPT;
         try {
             $quotation = $engine->calculateAndSave([
                 'crop_type' => $cropType,
+                'variety_key' => $validated['variety_key'],
                 'season' => $validated['season'],
                 'land_area' => $validated['land_area'],
                 'weather_context' => $validated['weather_context'] ?? 'normal',
@@ -700,11 +751,13 @@ PROMPT;
             throw $e;
         } catch (\Exception $e) {
             // Fallback: create a basic quotation without items if engine fails
-            $quotation = DB::transaction(function () use ($validated, $cropType, $selectedProductIds, $deselectedProductIds) {
+            $quotation = DB::transaction(function () use ($validated, $cropType, $varietyKey, $selectedProductIds, $deselectedProductIds) {
                 $q = Quotation::create([
                     'user_id' => Auth::id(),
                     'quotation_number' => 'QT-'.date('Y').'-'.strtoupper(Str::random(6)),
                     'crop_type' => $cropType,
+                    'variety' => $validated['variety'],
+                    'variety_key' => $varietyKey,
                     'season' => $validated['season'],
                     'soil_type' => $validated['soil_type'] ?? 'clay_loam',
                     'weather_context' => $validated['weather_context'] ?? 'normal',
@@ -735,7 +788,8 @@ PROMPT;
                     $totalCost = 0;
                     foreach ($formulas as $stages) {
                         $product = $stages->first()->product;
-                        if ($product && $product->status === 'active') {
+                        if ($product && $product->status === 'active'
+                            && app(QuotableProductService::class)->isCompatible($product, $cropType, $validated['season'], $varietyKey)) {
                             $rate = (float) $stages->sum(fn ($f) => $f->effectiveRate());
                             $qty = round($rate * (float) $validated['land_area'], 2);
                             $price = (float) $product->price;
@@ -1613,11 +1667,11 @@ FORMATTING RULES:
     }
 
     // ────────────────────────────────────────────────────────────────
-    //  ADMIN — Activity Audit Log (all users)
+    //  ADMIN — Association Activity (admins and farmers)
     // ────────────────────────────────────────────────────────────────
 
     /**
-     * Admin view: all user activities across the system.
+     * Admin view: system activity performed by admins and farmers.
      */
     public function adminActivity()
     {
@@ -1625,11 +1679,38 @@ FORMATTING RULES:
         $userFilter = request('user_id');
         $typeFilter = request('type');
 
-        $query = ActivityLog::with(['user', 'actor']);
+        $associationRoles = ['admin', 'farmer'];
+        $activityQuery = ActivityLog::with(['user', 'actor'])
+            ->where(function ($q) use ($associationRoles) {
+                $q->whereHas('actor', fn ($actor) => $actor->whereIn('role', $associationRoles))
+                    ->orWhere(function ($q) use ($associationRoles) {
+                        $q->whereNull('actor_id')
+                            ->whereHas('user', fn ($user) => $user->whereIn('role', $associationRoles));
+                    });
+            })
+            // Notification fan-outs share event types with actions; keep the primary owner-role rows only.
+            ->where(function ($q) {
+                $q->whereNotIn('type', [
+                    ActivityLog::TYPE_QUOTATION_CREATED,
+                    ActivityLog::TYPE_CROP_PLANTED,
+                    ActivityLog::TYPE_HARVEST_CREATED,
+                ])->orWhereHas('user', fn ($user) => $user->where('role', 'farmer'));
+            })
+            ->where(function ($q) {
+                $q->whereNotIn('type', [
+                    ActivityLog::TYPE_EVENT_CREATED,
+                    ActivityLog::TYPE_EVENT_UPDATED,
+                ])->orWhereHas('user', fn ($user) => $user->where('role', 'admin'));
+            })
+            // Authentication and account lifecycle events have their own audit page.
+            ->where(function ($q) {
+                foreach (['auth', 'user', 'admin', 'email', 'account'] as $prefix) {
+                    $q->where('type', 'not like', $prefix.'.%');
+                }
+            });
+        $query = clone $activityQuery;
 
         if ($userFilter) {
-            // Match either side of the row: the actor, or the recipient a
-            // notification-style row was filed under.
             $query->where(function ($q) use ($userFilter) {
                 $q->where('user_id', $userFilter)
                     ->orWhere('actor_id', $userFilter);
@@ -1641,9 +1722,8 @@ FORMATTING RULES:
 
         $activities = $query->latest()->paginate(10)->withQueryString();
 
-        // For the filter dropdown
-        $users = User::orderBy('name')->get();
-        $activityTypes = ActivityLog::select('type')->distinct()->pluck('type')->sort()->toArray();
+        $users = User::whereIn('role', $associationRoles)->orderBy('name')->get();
+        $activityTypes = (clone $activityQuery)->select('type')->distinct()->pluck('type')->sort()->values()->all();
 
         return view('admin.activity.index', compact('activities', 'users', 'activityTypes', 'userFilter', 'typeFilter'));
     }

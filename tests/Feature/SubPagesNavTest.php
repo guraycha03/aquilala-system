@@ -91,18 +91,23 @@ class SubPagesNavTest extends TestCase
             $keys[array_search('dashboard', $keys, true) + 1]
         );
         $this->assertTrue(config('admin-nav.ai_insight.standalone'));
+        $this->assertSame(
+            'admin.ai-chat.index',
+            config('admin-nav.ai_insight.items.0.routes.0'),
+            'The standalone AI Assistant must open /admin/ai-chat, not the harvest subpage.'
+        );
         $this->assertNotContains(
             ['label' => 'AI Insights', 'routes' => ['admin.harvests.ai']],
             config('admin-nav.harvest.items')
         );
 
         $response = $this->actingAs($this->makeAdmin())
-            ->get(route('admin.harvests.ai'));
+            ->get(route('admin.ai-chat.index'));
 
         $response->assertOk()
             ->assertSee('AI Assistant')
             ->assertSee(
-                '<a href="'.route('admin.harvests.ai').'" class="active">',
+                '<a href="'.route('admin.ai-chat.index').'" class="active">',
                 false
             )
             ->assertDontSee('<li class="nav-dropdown open">', false);

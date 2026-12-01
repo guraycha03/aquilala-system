@@ -89,7 +89,7 @@
                        minlength="8" aria-required="true"
                        style="width: 100%; padding: 11px 44px 11px 14px; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; font-size: 15px; background: #fafbfa; transition: border-color 0.2s, box-shadow 0.2s; outline: none;" />
                 
-                <button type="button" onclick="togglePasswordVisibility()" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; color: #606d64;">
+                <button type="button" onclick="togglePasswordVisibility()" aria-label="Show password" aria-controls="login-password" aria-pressed="false" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; color: #606d64;">
                     <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path id="eye-open" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"></path>
                         <circle id="eye-pupil" cx="12" cy="12" r="3"></circle>
@@ -114,7 +114,7 @@
             <p style="margin: 0; color: #606d64; font-size: 12px; font-weight: 500; letter-spacing: 0.03em; text-wrap: balance;">
                 Need access? Contact the Aquilala administrator.
             </p>
-            <p style="margin: 6px 0 0 0; color: #8a968e; font-size: 12px; letter-spacing: 0.03em; text-wrap: balance;">
+            <p style="margin: 6px 0 0 0; color: #6b7770; font-size: 12px; letter-spacing: 0.03em; text-wrap: balance;">
                 Visit the IA Office, Barangay Aquino, Bulan, Sorsogon.
             </p>
         </div>
@@ -128,15 +128,18 @@
         const passwordInput = document.getElementById('login-password');
         const eyeSlash = document.getElementById('eye-slash');
         const eyePupil = document.getElementById('eye-pupil');
+        const toggle = document.querySelector('button[aria-controls="login-password"]');
 
         if (passwordInput.type === 'password') {
             passwordInput.type = 'text';
             eyeSlash.style.display = 'block';
             eyePupil.style.display = 'none';
+            if (toggle) { toggle.setAttribute('aria-label', 'Hide password'); toggle.setAttribute('aria-pressed', 'true'); }
         } else {
             passwordInput.type = 'password';
             eyeSlash.style.display = 'none';
             eyePupil.style.display = 'block';
+            if (toggle) { toggle.setAttribute('aria-label', 'Show password'); toggle.setAttribute('aria-pressed', 'false'); }
         }
     }
 

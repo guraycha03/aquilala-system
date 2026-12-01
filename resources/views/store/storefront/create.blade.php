@@ -354,7 +354,17 @@
                         :selected-crops="old('crop_types', [])"
                         id="crop_types"
                     />
-                    <span class="hint">Choose every crop this product is suitable for. These selections control where it can be used in cost quotations.</span>
+                    <span class="hint">Choose every crop this product is suitable for. Search, select all, or type several crop names at once.</span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label>Recommended Varieties <span class="hint">(seeds and planting products only)</span></label>
+                    <x-product-variety-multiselect
+                        :varieties-by-crop="$varietiesByCrop"
+                        :selected-varieties="old('crop_varieties', $selectedVarieties)"
+                        id="crop_varieties"
+                    />
+                    <span class="hint">Choose specific varieties only when this seed does not suit every variety of its selected crops.</span>
                 </div>
 
                 <div class="form-group full-width">

@@ -1,6 +1,6 @@
 @extends('layouts.sidebar')
 
-@section('title', 'Audit Log')
+@section('title', 'Account & Sign-in Audit')
 
 @section('content')
 
@@ -91,10 +91,13 @@
     <div class="audit-content">
       <div class="header-row">
         <div>
-          <h1>Audit Log</h1>
-          <p>Every recorded action across the system — sign-ins, account changes, product CRUD, quotations and moderation — straight from the activity trail.</p>
+          <h1>Account &amp; Sign-in Audit</h1>
+          <p>Authentication and account lifecycle events for every role. System work by admins and farmers is tracked separately in Association Activity.</p>
         </div>
         <div class="header-actions">
+          <a href="{{ route('admin.activity.index') }}" class="btn-audit ghost">
+            Association Activity
+          </a>
           <button id="exportBtn" class="btn-audit ghost">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Export CSV
@@ -105,24 +108,24 @@
       <!-- Summary KPIs (computed from activity_logs) -->
       <div class="audit-kpis kpi-strip">
         <div class="audit-kpi">
-          <div class="ak-label">Total Events</div>
+          <div class="ak-label">Account Events</div>
           <div class="ak-value">{{ number_format($kpis['total']) }}</div>
-          <div class="ak-sub">All-time records</div>
+          <div class="ak-sub">Authentication &amp; account records</div>
         </div>
         <div class="audit-kpi">
           <div class="ak-label">Today</div>
           <div class="ak-value">{{ number_format($kpis['today']) }}</div>
-          <div class="ak-sub">Events logged today</div>
+          <div class="ak-sub">Account events logged today</div>
         </div>
         <div class="audit-kpi">
-          <div class="ak-label">Authentications</div>
+          <div class="ak-label">Authentication Events</div>
           <div class="ak-value">{{ number_format($kpis['authentications']) }}</div>
-          <div class="ak-sub">Sign-ins &amp; sign-outs</div>
+          <div class="ak-sub">Sign-ins, sign-outs &amp; failed attempts</div>
         </div>
         <div class="audit-kpi">
-          <div class="ak-label">Modifications</div>
-          <div class="ak-value">{{ number_format($kpis['changes']) }}</div>
-          <div class="ak-sub">Creates, updates &amp; deletes</div>
+          <div class="ak-label">Account Changes</div>
+          <div class="ak-value">{{ number_format($kpis['account_changes']) }}</div>
+          <div class="ak-sub">Invitations, approvals &amp; account updates</div>
         </div>
       </div>
 
@@ -140,7 +143,7 @@
         </button>
         <div class="filter-panel" data-fc-panel hidden>
         <select name="cat" onchange="this.form.submit()">
-          <option value="">All event types</option>
+          <option value="">All account event types</option>
           @foreach($categories as $key => $label)
             <option value="{{ $key }}" {{ $category === $key ? 'selected' : '' }}>{{ $label }}</option>
           @endforeach
@@ -229,8 +232,8 @@
                 <tr>
                   <td colspan="5">
                     <div class="audit-empty">
-                      <h3>No audit records</h3>
-                      <p>No activity matches the current filters.
+                      <h3>No account audit records</h3>
+                      <p>No authentication or account event matches the current filters.
                         @if($search !== '' || $category !== '' || $period !== 'all' || $userId !== '')
                           Try clearing the filters above.
                         @endif
@@ -285,10 +288,12 @@
         shown.forEach(function (row) {
           var cells = row.querySelectorAll('td');
           if (cells.length < 5) { return; }
-          var actor = cells[1].innerText.replace(/\n/g, ' ');
+          var actorLines = cells[1].innerText.split('\n');
+          var actor = actorLines[0].trim();
+          var role = (actorLines[1] || '').trim();
           var badge = cells[2].querySelector('.audit-badge');
           var event = badge ? badge.dataset.tip : cells[2].innerText.replace(/\n/g, ' ');
-          var csv = [cells[0].innerText, actor, event, cells[3].innerText, cells[4].innerText]
+          var csv = [cells[0].innerText, actor, role, event, cells[3].innerText, cells[4].innerText]
             .map(function (v) { return '"' + v.replace(/"/g, '""') + '"'; })
             .join(',');
           lines.push(csv);
@@ -297,7 +302,7 @@
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'audit-trail.csv';
+        a.download = 'account-audit.csv';
         a.click();
         URL.revokeObjectURL(url);
         showToast('Exported ' + (lines.length - 1) + ' record(s) from this page.');

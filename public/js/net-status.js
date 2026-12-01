@@ -136,7 +136,6 @@
             hint.textContent = '';
         }
     }
-    }
 
     function setMode(next) {
         if (next === mode) return;

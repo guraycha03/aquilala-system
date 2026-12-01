@@ -192,6 +192,40 @@ class QuotableProductService
     }
 
     /**
+     * Product details for the quotation form selector.
+     *
+     * @return array<string, mixed>
+     */
+    public function selectionOptionFor(Product $product): array
+    {
+        $context = $this->contextFor($product);
+        $product->loadMissing('cropVarieties');
+        $varietiesByCrop = $product->cropVarieties
+            ->groupBy(fn ($tag) => self::normalizeCrop($tag->crop_type))
+            ->map(fn ($tags) => $tags->pluck('variety_key')->unique()->values()->all())
+            ->all();
+
+        return [
+            'id' => (int) $product->id,
+            'name' => $product->display_name,
+            'sku' => $product->sku,
+            'price' => $product->price,
+            'price_unit' => $product->price_unit,
+            'stock_quantity' => $product->stock_quantity,
+            'stock_unit' => $product->stock_unit,
+            'brand' => $product->brand,
+            'category' => $product->category_display_name,
+            'in_stock' => $product->stock_quantity > 0,
+            'crops' => $context['crops'],
+            'seasons_by_crop' => $context['seasons_by_crop'],
+            'variety_restricted_by_crop' => app(ProductVarietyService::class)->isSeedProduct($product)
+                ? array_fill_keys(array_keys($varietiesByCrop), true)
+                : [],
+            'varieties_by_crop' => $varietiesByCrop,
+        ];
+    }
+
+    /**
      * @param  Collection<int, Product>|array<int, Product>  $products
      * @return array<int, Product>
      */
@@ -203,8 +237,12 @@ class QuotableProductService
             ->all();
     }
 
-    public function isCompatible(Product $product, string $cropType, string $season): bool
-    {
+    public function isCompatible(
+        Product $product,
+        string $cropType,
+        string $season,
+        ?string $varietyKey = null
+    ): bool {
         if (! $this->isQuotable($product)) {
             return false;
         }
@@ -218,7 +256,8 @@ class QuotableProductService
         $librarySeasons = app(CropLibraryService::class)->forName($crop)['seasons'] ?? ['wet', 'dry'];
 
         return in_array($season, $this->seasonsFor($product, [$crop]), true)
-            && in_array($season, $librarySeasons, true);
+            && in_array($season, $librarySeasons, true)
+            && app(ProductVarietyService::class)->supports($product, $crop, $varietyKey);
     }
 
     public static function normalizeCrop(?string $crop): string

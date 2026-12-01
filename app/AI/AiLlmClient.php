@@ -78,10 +78,12 @@ class AiLlmClient
         return $model !== '' ? $model : self::MODEL;
     }
 
-    public function defaultModel(): string
+    public function defaultModel(?string $provider = null): string
     {
-        if ($this->provider() === 'openrouter') {
-            return $this->modelName($this->provider());
+        $provider = $provider ?? $this->provider();
+
+        if ($provider === 'openrouter') {
+            return $this->modelName($provider);
         }
 
         $harvestOverride = trim((string) config('services.groq.harvest_model', ''));
@@ -90,7 +92,7 @@ class AiLlmClient
             return $harvestOverride;
         }
 
-        return $this->modelName($this->provider());
+        return $this->modelName($provider);
     }
 
     /**
@@ -115,9 +117,7 @@ class AiLlmClient
             return null;
         }
 
-        $resolvedModel = is_string($model) && trim($model) !== ''
-            ? trim($model)
-            : $this->defaultModel();
+        $requestedModel = is_string($model) ? trim($model) : '';
 
         $thinkingDelay = max(0, (int) config('services.ai.thinking_delay_ms', 0));
 
@@ -136,6 +136,7 @@ class AiLlmClient
                 continue;
             }
 
+            $resolvedModel = $requestedModel !== '' ? $requestedModel : $this->defaultModel($provider);
             $budget = $maxTokens;
 
             for ($attempt = 1; $attempt <= 2; $attempt++) {

@@ -5,14 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $report->displayTitle() }} — {{ $language === 'tl' ? 'Tagalog' : 'English' }}</title>
 <style>
-  @page { size: A4; margin: 18mm 16mm; }
+  @page { size: A4; margin: 16mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #fff; }
+  body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; background: #fff; }
   .sheet { padding: 0; }
   @include('admin.harvests.generated.partials.report-paper-styles')
+
+  .pdf-report .rp-document { display: block; }
+  .pdf-report .rp-sheet-frame { width: auto; height: auto; margin: 0; overflow: visible; }
+  .pdf-report .rp-sheet {
+    display: block; width: auto; min-height: 0; margin: 0; padding: 0;
+    border: 0; border-radius: 0; box-shadow: none;
+  }
+  .pdf-report .rp-sheet-frame:not(:last-child) .rp-sheet { page-break-after: always; }
+  .pdf-report .rp-header { display: block; position: relative; min-height: 58px; }
+  .pdf-report .rp-logo { float: left; margin-right: 12px; }
+  .pdf-report .rp-org { display: block; margin-right: 105px; }
+  .pdf-report .rp-date { position: absolute; top: 0; right: 0; width: 96px; }
+  .pdf-report .rp-title-row { display: block; }
+  .pdf-report .rp-figures { display: block; }
+  .pdf-report .rp-figure {
+    display: inline-block; width: 32%; margin: 0 0.5% 8px;
+    vertical-align: top;
+  }
+  .pdf-report .rp-chart-grid { display: block; }
+  .pdf-report .rp-chart-card { display: block; width: 100%; margin-bottom: 12px; }
+  .pdf-report .rp-hbar-row { display: table; width: 100%; table-layout: fixed; }
+  .pdf-report .rp-hbar-label { display: table-cell; width: 25%; }
+  .pdf-report .rp-hbar-track { display: table-cell; width: 50%; }
+  .pdf-report .rp-hbar-value { display: table-cell; width: 25%; }
+  .pdf-report .rp-attestation { display: table; width: 100%; }
+  .pdf-report .rp-attestation > div { display: table-cell; width: 50%; }
+  .pdf-report .rp-running-head { display: table; width: 100%; }
+  .pdf-report .rp-running-head strong,
+  .pdf-report .rp-running-head span { display: table-cell; width: 50%; }
 </style>
 </head>
-<body>
+<body class="pdf-report">
 <div class="sheet">
   @include('admin.harvests.generated.partials.report-paper', [
     'language' => $language,

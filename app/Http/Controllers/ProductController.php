@@ -12,6 +12,7 @@ use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Services\ActivityLogger;
 use App\Services\CropLibraryService;
+use App\Services\ProductVarietyService;
 use App\Services\ProductRecommendationService;
 use App\Services\QuotableProductService;
 use App\Support\ProductImageResizer;
@@ -211,9 +212,11 @@ class ProductController extends Controller
     {
         $categories = Category::active()->parents()->with('children')->get();
         $cropTypes = app(CropLibraryService::class)->offeredNames();
+        $varietiesByCrop = app(ProductVarietyService::class)->optionsByCrop($cropTypes);
+        $selectedVarieties = [];
         $isEdit = false;
 
-        return view('store.storefront.create', compact('categories', 'cropTypes', 'isEdit'));
+        return view('store.storefront.create', compact('categories', 'cropTypes', 'varietiesByCrop', 'selectedVarieties', 'isEdit'));
     }
 
     /**
@@ -371,6 +374,12 @@ class ProductController extends Controller
                 fn (string $cropType) => ['crop_type' => $cropType],
                 $selectedCropTypes
             ));
+            $selectedVarieties = app(ProductVarietyService::class)->normalizeSelections(
+                $validated['crop_varieties'] ?? [],
+                $selectedCropTypes,
+                $category
+            );
+            $product->cropVarieties()->createMany($selectedVarieties);
 
             // Handle image uploads — the first one becomes the main image.
             $this->storeProductImages($product, $request->file('images', []));
@@ -424,14 +433,19 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $product->load(['category', 'fertilizerDetail', 'registration', 'images', 'documents', 'mainImage', 'cropTypes']);
+        $product->load(['category', 'fertilizerDetail', 'registration', 'images', 'documents', 'mainImage', 'cropTypes', 'cropVarieties']);
         $categories = Category::active()->parents()->with('children')->get();
         $cropTypes = app(CropLibraryService::class)->offeredNames();
+        $varietiesByCrop = app(ProductVarietyService::class)->optionsByCrop($cropTypes);
+        $selectedVarieties = $product->cropVarieties
+            ->groupBy('crop_type')
+            ->map(fn ($tags) => $tags->pluck('variety_key')->all())
+            ->all();
         $formulas = $product->decisionFormulas()->orderBy('crop_type')->orderBy('season')->orderBy('stage')->get();
         $tab = request()->query('tab', 'details') === 'rules' ? 'rules' : 'details';
         $isEdit = true;
 
-        return view('store.storefront.edit', compact('product', 'categories', 'cropTypes', 'formulas', 'tab', 'isEdit'));
+        return view('store.storefront.edit', compact('product', 'categories', 'cropTypes', 'varietiesByCrop', 'selectedVarieties', 'formulas', 'tab', 'isEdit'));
     }
 
     /**
@@ -470,7 +484,7 @@ class ProductController extends Controller
         $before = $product->only(array_keys($payload));
         $notes = [];
 
-        DB::transaction(function () use ($validated, $request, $product, $payload, &$notes) {
+        DB::transaction(function () use ($validated, $request, $product, $payload, $category, &$notes) {
             $product->update($payload);
 
             $cropLibrary = app(CropLibraryService::class);
@@ -488,6 +502,26 @@ class ProductController extends Controller
             ));
             if ($previousCropTypes !== $selectedCropTypes) {
                 $notes[] = 'crop types updated';
+            }
+
+            $selectedVarieties = app(ProductVarietyService::class)->normalizeSelections(
+                $validated['crop_varieties'] ?? [],
+                $selectedCropTypes,
+                $category
+            );
+            $previousVarieties = $product->cropVarieties
+                ->map(fn ($tag) => ['crop_type' => $tag->crop_type, 'variety_key' => $tag->variety_key])
+                ->sortBy(fn ($tag) => $tag['crop_type'].'|'.$tag['variety_key'])
+                ->values()
+                ->all();
+            $normalizedVarieties = collect($selectedVarieties)
+                ->sortBy(fn ($tag) => $tag['crop_type'].'|'.$tag['variety_key'])
+                ->values()
+                ->all();
+            $product->cropVarieties()->delete();
+            $product->cropVarieties()->createMany($selectedVarieties);
+            if ($previousVarieties !== $normalizedVarieties) {
+                $notes[] = 'variety suitability updated';
             }
 
             // Append any newly uploaded images; existing ones are left alone

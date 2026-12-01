@@ -17,8 +17,8 @@
           ['label' => 'Season Settings', 'route' => 'admin.settings.seasons', 'detail' => 'Wet and dry season references and climate information.'],
           ['label' => 'Weather Log', 'route' => 'admin.settings.weather', 'detail' => 'Log typhoons, floods, and weather events.'],
           ['label' => 'Archive', 'route' => 'admin.archive', 'detail' => 'Archived records and restoration actions.'],
-          ['label' => 'Audit Log', 'route' => 'admin.audit.index', 'detail' => 'Administrative action history.'],
-          ['label' => 'Activity History', 'route' => 'admin.activity.index', 'detail' => 'Submitted activity timelines.'],
+          ['label' => 'Account & Sign-in Audit', 'route' => 'admin.audit.index', 'detail' => 'Authentication and account lifecycle events for every user role.'],
+          ['label' => 'Association Activity', 'route' => 'admin.activity.index', 'detail' => 'Actions performed by admins and farmers; excludes store-owner activity.'],
         ];
       @endphp
 

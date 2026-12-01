@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\GeneratedHarvestReport;
 use App\Models\HarvestReport;
 use App\Services\HarvestInsightService;
@@ -88,7 +89,11 @@ class HarvestReportGenerationController extends Controller
             'previewContext' => $previewContext,
             'previewVisual' => $previewVisual,
             'scope' => $scope,
-            'previewInsight' => $this->previewInsight($previewContext, $previewVisual, $scope),
+            'previewInsight' => $this->insightsForSavedReport->fallbackForPreview(
+                $previewContext,
+                $previewVisual,
+                $filters
+            ),
             'seasonFilter' => (string) ($filters['season'] ?? 'all'),
             'savedReports' => $savedReports,
             'options' => $this->analytics->options($allReports),
@@ -231,6 +236,46 @@ class HarvestReportGenerationController extends Controller
         );
     }
 
+    /**
+     * AI explanation for the live report-builder selection.
+     */
+    public function previewInsight(Request $request): JsonResponse
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+
+        $validated = $request->validate([
+            'filters' => ['sometimes', 'array'],
+            'filters.q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'filters.farmer' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'filters.season' => ['sometimes', 'nullable', 'string', 'in:all,both,wet,dry'],
+            'filters.year' => ['sometimes', 'nullable', 'string', 'max:4'],
+            'filters.month' => ['sometimes', 'nullable', 'string', 'max:2'],
+            'filters.crop' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'filters.years' => ['sometimes', 'array', 'max:20'],
+            'filters.years.*' => ['string', 'max:4'],
+            'filters.crops' => ['sometimes', 'array', 'max:50'],
+            'filters.crops.*' => ['string', 'max:100'],
+            'language' => ['sometimes', 'in:en,tl'],
+        ]);
+
+        $filters = $this->filterService->cleanStudio(
+            is_array($validated['filters'] ?? null) ? $validated['filters'] : []
+        );
+        $reports = $this->filteredReports($filters);
+        $context = $this->insights->contextForReports($reports);
+        $visual = $this->analytics->forReports($reports);
+        $context['visual'] = $visual;
+
+        return response()->json(
+            $this->insightsForSavedReport->forPreview(
+                $context,
+                $visual,
+                $filters,
+                (string) ($validated['language'] ?? 'en')
+            )
+        );
+    }
+
     public function download(GeneratedHarvestReport $generatedHarvestReport, Request $request): Response
     {
         $this->authorizeReport($generatedHarvestReport);
@@ -239,7 +284,9 @@ class HarvestReportGenerationController extends Controller
         $language = in_array($requested, ['en', 'tl'], true)
             ? $requested
             : ($generatedHarvestReport->default_language ?: 'en');
-        $html = view('admin.harvests.generated.download', [
+        $filename = $generatedHarvestReport->downloadFilename($language);
+
+        return Pdf::loadView('admin.harvests.generated.download', [
             'report' => $generatedHarvestReport,
             'context' => $generatedHarvestReport->context ?? [],
             'visual' => $generatedHarvestReport->context['visual'] ?? [],
@@ -249,13 +296,13 @@ class HarvestReportGenerationController extends Controller
             ],
             'language' => $language,
             'scope' => $this->scopeLabel($generatedHarvestReport->filters ?? []),
-        ])->render();
-
-        $filename = $generatedHarvestReport->downloadFilename($language);
-
-        return response($html, 200)
-            ->header('Content-Type', 'text/html; charset=utf-8')
-            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'defaultFont' => 'DejaVu Sans',
+                'isRemoteEnabled' => false,
+            ])
+            ->download($filename);
     }
 
     public function destroy(GeneratedHarvestReport $generatedHarvestReport): RedirectResponse
@@ -368,32 +415,6 @@ class HarvestReportGenerationController extends Controller
         return $scope === 'All recorded harvest reports'
             ? 'Harvest Report — ' . now()->format('F Y')
             : 'Harvest Report — ' . $scope;
-    }
-
-    /**
-     * Short, deterministic note for the AI Insight button on the generator
-     * tabs. It uses the same filtered context as the preview, so the wording
-     * never claims figures the officer cannot see on the page.
-     *
-     * @param  array<string, mixed>  $context
-     * @param  array<string, mixed>  $visual
-     */
-    private function previewInsight(array $context, array $visual, string $scope): string
-    {
-        $reports = (int) ($context['totals']['reports'] ?? ($visual['total_records'] ?? 0));
-        $farmers = (int) ($context['totals']['farmers'] ?? ($visual['total_farmers'] ?? 0));
-        $crops = count($context['coverage']['crops'] ?? []);
-        $yield = number_format((float) ($context['totals']['yield_tons'] ?? ($visual['total_yield_mt'] ?? 0)), 2);
-
-        if ($reports === 0) {
-            return "- Report scope: {$scope}.\n"
-                . "- Why this result: No harvest records fall within the selected scope.\n"
-                . "- What to remember: Widen the scope or encode more harvests, then generate the report again.";
-        }
-
-        return "- Report scope: {$scope}. {$reports} harvest records from {$farmers} farmers, covering {$crops} crop(s).\n"
-            . "- Why this result: These saved rows are what the preview and generated report draw from; their combined yield is {$yield} MT.\n"
-            . "- What to remember: The generated report remains the official record. This note only explains what is included in the preview.";
     }
 
     /**

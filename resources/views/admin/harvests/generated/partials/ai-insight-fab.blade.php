@@ -1,8 +1,12 @@
 {{-- AI Insight button for the Generate and Saved tabs, where no report paper is rendered. --}}
-<script type="application/json" id="ahr-ai-fab-data">@json([
-    'text' => $previewInsight,
-    'source_label' => 'Preview-based explanation',
-])</script>
+@php
+  $aiInsightFabData = [
+    'fallback' => $previewInsight,
+    'filters' => $filters,
+    'url' => route('admin.harvests.reports.generate.insight'),
+  ];
+@endphp
+<script type="application/json" id="ahr-ai-fab-data">@json($aiInsightFabData)</script>
 
 <div id="ahr-ai-fab-root">
   <button type="button" class="ahr-ai-fab" id="ahr-ai-insight-open" aria-expanded="false" aria-controls="ahr-ai-insight-panel">
@@ -28,19 +32,22 @@
   var dataNode = document.getElementById('ahr-ai-fab-data');
   if (!root || !dataNode) return;
 
-  var payload;
+  var config;
   try {
-    payload = JSON.parse(dataNode.textContent);
+    config = JSON.parse(dataNode.textContent);
   } catch (error) {
-    payload = { text: 'AI Insight is unavailable for this preview right now.', source_label: 'Preview-based explanation' };
+    config = { fallback: { text: 'The report-based explanation is unavailable for this preview.', source_label: 'Report-based explanation' }, filters: {} };
   }
 
   var open = root.querySelector('#ahr-ai-insight-open');
   var panel = root.querySelector('#ahr-ai-insight-panel');
   var close = root.querySelector('#ahr-ai-insight-close');
   var body = root.querySelector('#ahr-ai-insight-body');
+  var busy = false;
+  var lastKey = '';
+  var lastResult = null;
 
-  function render() {
+  function render(payload) {
     body.innerHTML = '';
 
     String(payload.text || '')
@@ -58,21 +65,71 @@
     meta.className = 'ahr-ai-meta';
     var pill = document.createElement('span');
     pill.className = 'ahr-ai-pill';
-    pill.textContent = payload.source_label || 'Preview-based explanation';
+    pill.textContent = payload.source_label || 'Report-based explanation';
     meta.appendChild(pill);
+    if (payload.model) {
+      var model = document.createElement('span');
+      model.className = 'ahr-ai-pill';
+      model.textContent = payload.model;
+      meta.appendChild(model);
+    }
     body.appendChild(meta);
 
     var note = document.createElement('p');
     note.className = 'ahr-ai-note';
-    note.textContent = 'This note uses only the saved harvest records in the current preview. The generated report remains the official record.';
+    note.textContent = 'This guide uses only harvest records in the current selection. The generated report remains the official record.';
     body.appendChild(note);
+  }
+
+  function csrfToken() {
+    var token = document.querySelector('meta[name="csrf-token"]');
+    return token ? token.getAttribute('content') : '';
+  }
+
+  function requestInsight() {
+    if (busy) return;
+
+    var filterContext = window.__aqHarvestFilterCtx;
+    var filters = filterContext ? filterContext.state : config.filters;
+    var key = JSON.stringify(filters || {});
+    if (lastResult && lastKey === key && lastResult.source === 'ai') {
+      render(lastResult);
+      return;
+    }
+
+    busy = true;
+    body.innerHTML = '<div class="ahr-ai-loading"><span class="ahr-generating-spinner"></span><span>Preparing explanation…</span></div>';
+
+    fetch(config.url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': csrfToken()
+      },
+      body: JSON.stringify({ filters: filters || {}, language: 'en' })
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Insight unavailable');
+        return response.json();
+      })
+      .then(function (payload) {
+        lastKey = key;
+        lastResult = payload;
+        render(payload);
+      })
+      .catch(function () {
+        render(config.fallback);
+      })
+      .finally(function () { busy = false; });
   }
 
   function setOpen(state) {
     panel.classList.toggle('open', state);
     panel.setAttribute('aria-hidden', state ? 'false' : 'true');
     open.setAttribute('aria-expanded', state ? 'true' : 'false');
-    if (state) render();
+    if (state) requestInsight();
   }
 
   open.addEventListener('click', function () { setOpen(true); });

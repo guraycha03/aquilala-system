@@ -37,8 +37,8 @@
                     ['label' => 'Appearance', 'route' => 'admin.settings.interface'],
                     ['label' => 'Season Settings', 'route' => 'admin.settings.seasons'],
                     ['label' => 'Weather Log', 'route' => 'admin.settings.weather'],
-                    ['label' => 'Activity History', 'route' => 'admin.activity.index'],
-                    ['label' => 'Audit Log', 'route' => 'admin.audit.index'],
+                    ['label' => 'Association Activity', 'route' => 'admin.activity.index'],
+                    ['label' => 'Account & Sign-in Audit', 'route' => 'admin.audit.index'],
                     ['label' => 'Archive', 'route' => 'admin.archive'],
                 ];
             @endphp

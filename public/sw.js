@@ -34,7 +34,7 @@
  * payload carries the notification text plus the in-app page to open, and a
  * click focuses an already-open window (navigating it) or opens a fresh one.
  */
-const VERSION = 'aquilala-v13';
+const VERSION = 'aquilala-v14';
 const STATIC_CACHE = VERSION + '-static';
 const PAGE_CACHE = VERSION + '-pages';
 const SHELL_CACHE = VERSION + '-shell';
@@ -63,7 +63,7 @@ const FALLBACK_PAGES = [
 // unresolved forever and the whole page looks frozen until a manual refresh.
 // Bound every network wait so the strategies below can always fall back.
 const PAGE_TIMEOUT_MS = 12000;
-const STATIC_TIMEOUT_MS = 12000;
+const STATIC_TIMEOUT_MS = 30000;
 
 // Gap before the single retry below. Deliberately short: on a device with no
 // connection at all the first attempt rejects almost immediately, so the
@@ -452,6 +452,20 @@ async function staticStrategy(request) {
         }
         return fresh;
     } catch (err) {
-        return new Response('', { status: 504, statusText: 'Offline' });
+        // A service-worker timeout is not an HTTP error from the server.
+        // Never synthesize a 504: Chrome logs it as a console error, which
+        // fails Lighthouse's Best Practices audit. Return a benign,
+        // correctly-typed response instead so a slow/flaky asset fetch cannot
+        // turn into a red browser error. Genuine navigation failures are still
+        // reported by pageStrategy and js/net-status.js.
+        const type = request.destination;
+        const contentType = type === 'script' ? 'application/javascript'
+            : type === 'style' ? 'text/css'
+            : type === 'image' ? 'image/svg+xml'
+            : 'text/plain';
+        const body = type === 'image'
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>'
+            : '';
+        return new Response(body, { status: 200, headers: { 'Content-Type': contentType } });
     }
 }

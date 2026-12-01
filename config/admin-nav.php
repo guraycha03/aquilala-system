@@ -46,7 +46,10 @@ return [
         'icon' => '<i data-lucide="sparkles" aria-hidden="true"></i>',
         'standalone' => true,
         'items' => [
-            ['label' => 'AI Assistant', 'routes' => ['admin.harvests.ai', 'admin.ai-chat.index']],
+            // The general assistant lives at /admin/ai-chat. The harvest page
+            // is a separate, harvest-specific insight tool and must never be
+            // the destination of this standalone sidebar item.
+            ['label' => 'AI Assistant', 'routes' => ['admin.ai-chat.index', 'admin.ai-chat.history.show']],
         ],
     ],
     // The association's members. Accounts are always created by picking

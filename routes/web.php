@@ -801,6 +801,8 @@ Route::get('/operations', fn () => redirect()->route('admin.operations.catalog')
             ->middleware('shield');
         Route::post('/harvests/reports/generate', [HarvestReportGenerationController::class, 'store'])
             ->name('harvests.reports.generate.store');
+        Route::post('/harvests/reports/generate/insight', [HarvestReportGenerationController::class, 'previewInsight'])
+            ->name('harvests.reports.generate.insight');
         Route::get('/harvests/reports/generated/{generatedHarvestReport}', [HarvestReportGenerationController::class, 'show'])
             ->name('harvests.reports.generated.show')
             ->middleware('shield');

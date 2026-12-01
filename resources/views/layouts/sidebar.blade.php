@@ -35,9 +35,34 @@
        the system font first, then swaps in DM Sans when it arrives. --}}
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet"></noscript>
-  {{-- Served from the app (not unpkg) so a CDN outage can never stall the UI.
-       Deferred: the layout re-runs createIcons() on DOMContentLoaded. --}}
-  <script src="{{ asset('js/lucide.min.js') }}" defer></script>
+  {{-- Served from the app (not unpkg), but only fetched when a page actually
+       contains <i data-lucide> placeholders. This page used to download and
+       parse 432 KB of icon code just to render one bell icon. --}}
+  <script>
+    window.aqLoadLucide = function (done) {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        if (done) done();
+        return;
+      }
+      window.__aqLucideWaiters = window.__aqLucideWaiters || [];
+      if (done) window.__aqLucideWaiters.push(done);
+      if (window.__aqLucideLoading) return;
+
+      window.__aqLucideLoading = true;
+      var script = document.createElement('script');
+      script.src = "{{ asset('js/lucide.min.js') }}";
+      script.async = true;
+      script.onload = function () {
+        window.__aqLucideLoading = false;
+        var waiters = window.__aqLucideWaiters.splice(0);
+        for (var i = 0; i < waiters.length; i++) {
+          try { waiters[i](); } catch (e) { console.error('[aq:lucide]', e); }
+        }
+      };
+      script.onerror = function () { window.__aqLucideLoading = false; };
+      document.head.appendChild(script);
+    };
+  </script>
   {{-- App-like navigation: Turbo swaps page bodies on link clicks (no white
        screen), keeps a slim progress bar and instant back/forward, and with
        the meta below it prefetches links on hover so pages open instantly. --}}
@@ -131,10 +156,14 @@
        old Turbo would otherwise keep booting from aquilala-v1 storage. --}}
   <script src="{{ asset('js/turbo.min.js') }}?v=2" defer></script>
   <script src="{{ asset('js/alpine.min.js') }}" defer></script>
-  {{-- Display theme: every rule is scoped to [data-theme="dark"], so this file
-       costs nothing while the user is in light mode. --}}
-  <link id="aqDarkModeStylesheet" rel="stylesheet" href="{{ asset('css/dark-mode.css') }}?v=12"
-        media="{{ optional(auth()->user())->theme_mode === 'dark' ? 'all' : 'not all' }}">
+  {{-- Display theme: every rule is scoped to [data-theme="dark"]. Light-mode
+       users no longer download 234 KB of CSS they cannot use; the theme picker
+       copies data-href into href the first time dark mode is selected. --}}
+  @if(optional(auth()->user())->theme_mode === 'dark')
+    <link id="aqDarkModeStylesheet" rel="stylesheet" href="{{ asset('css/dark-mode.css') }}?v=13" media="all">
+  @else
+    <link id="aqDarkModeStylesheet" rel="stylesheet" data-href="{{ asset('css/dark-mode.css') }}?v=13" media="not all">
+  @endif
   {{-- App lockdown: kills text selection, copy/cut, long-press & right-click
        browser menus, and printing outside form fields — applies to every page
        and role, so the portal behaves like a native app and long-press is
@@ -528,7 +557,7 @@
        printed after this block, so without this (higher-specificity) guard a
        page's own .user-avatar rules would repaint this placeholder — the
        stores page, for one, turned it into a bright green tile. */
-    .sidebar-footer .user-avatar { background: #EDF1E9; color: #4A7A54; border: 1px solid #E0E5DB; border-radius: 50%; }
+    .sidebar-footer .user-avatar { background: #EDF1E9; color: #457450; border: 1px solid #E0E5DB; border-radius: 50%; }
     .sidebar-footer .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
     [data-theme="dark"] .user-avatar { background: #16301f; color: #a7f3d0; border-color: #334155; }
     .user-info { display: flex; flex-direction: column; min-width: 0; }
@@ -1157,7 +1186,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="brand-section">
-      <a href="{{ route('dashboard.redirect') }}" class="brand-home-link" aria-label="Go to your dashboard">
+      <a href="{{ route('dashboard.redirect') }}" class="brand-home-link" aria-label="Aquilala — Go to your dashboard">
         <span class="brand-title">Aqui<span class="brand-accent">lala</span></span>
       </a>
       Irrigators Association, Inc.
@@ -1188,7 +1217,7 @@
   $seasonIconFile = $isWet ? 'wet-season' : 'dry-season';
 @endphp
 
-<div class="climate-card" id="climate-card" tabindex="0" role="button" aria-expanded="false" aria-label="Weather details"
+<div class="climate-card" id="climate-card" tabindex="0" role="button" aria-expanded="false"
      data-weather-loaded="{{ $weatherAvailable ? '1' : '0' }}"
      data-weather-src="{{ route('weather.current') }}"
      data-weather-icon-base="{{ asset('images/weather') }}"
@@ -1541,8 +1570,8 @@
 
   @if($notifBellUrl)
   <div class="desktop-notif-wrap">
-    <a class="desktop-notif" id="desktopNotifBtn" href="{{ $notifBellUrl }}" aria-label="Notifications" title="Notifications" aria-haspopup="dialog">
-      <i data-lucide="bell" aria-hidden="true"></i>
+    <a class="desktop-notif" id="desktopNotifBtn" href="{{ $notifBellUrl }}" aria-label="Notifications{{ $notifUnreadCount > 0 ? ' (' . $notifUnreadCount . ' unread)' : '' }}" title="Notifications" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
       @if($notifUnreadCount > 0)
         <span class="notif-badge" id="desktopNotifBadge">{{ $notifUnreadCount }}</span>
       @endif
@@ -1626,9 +1655,15 @@
     // and the dashboards, and an icon with no init pass stays an empty <i>.
     // Re-running is safe — Lucide only swaps the placeholder for the glyph.
     function renderLucideIcons() {
+      // No placeholders means no 432 KB download. The notification bell above
+      // is a real inline SVG, so simple pages stay icon-library-free.
+      if (!document.querySelector('[data-lucide]')) return;
+
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
+        return;
       }
+      if (window.aqLoadLucide) window.aqLoadLucide(renderLucideIcons);
     }
     renderLucideIcons();
     document.addEventListener('DOMContentLoaded', renderLucideIcons);
@@ -1916,8 +1951,12 @@
         if (count > 0) {
           badge.textContent = count > 99 ? '99+' : count;
           badge.hidden = false;
+          // The badge is visible text inside the link, so the link's accessible
+          // name has to carry it too or the two drift apart for screen readers.
+          bell.setAttribute('aria-label', 'Notifications (' + (count > 99 ? '99+' : count) + ' unread)');
         } else {
           badge.hidden = true;
+          bell.setAttribute('aria-label', 'Notifications');
         }
       }
 
@@ -2498,8 +2537,8 @@
           ['Season Settings', 'admin.settings.seasons', 'season settings climate'],
           ['Weather Log', 'admin.settings.weather', 'weather log flood typhoon drought'],
           ['Archive', 'admin.archive', 'archive deleted records'],
-          ['Audit Log', 'admin.audit.index', 'audit activity logs'],
-          ['Activity History', 'admin.activity.index', 'activity history timeline'],
+          ['Account & Sign-in Audit', 'admin.audit.index', 'authentication accounts audit sign in'],
+          ['Association Activity', 'admin.activity.index', 'admin farmer activity timeline'],
       ] as [$label, $route, $aliases]) {
           $aqAddSearchPage($label, $route, $aliases);
       }
@@ -2539,7 +2578,6 @@
           ['Saved Items', 'farmer.settings.index', 'saved products bookmarks supplies', 'Products you saved from product cards.', 'Settings', 'saved-items'],
           ['Notification Preferences', 'farmer.settings.index', 'notifications alerts planting events reminders', 'Choose which planting and association alerts appear in your notifications.', 'Settings', 'notifications'],
           ['Security', 'farmer.settings.index', 'security password account', 'Change password and account security.', 'Settings', 'security'],
-          ['Language', 'farmer.settings.index', 'language display', 'Display language preferences.', 'Settings', 'language'],
       ] as [$label, $route, $aliases, $description, $parent, $fragment]) {
           $aqAddSearchPage($label, $route, $aliases, $description ?? '', $parent ?? '', $fragment ?? '');
       }
@@ -2561,7 +2599,6 @@
           ['Appearance', 'store.settings.index', 'appearance theme color dark light sidebar', 'Sidebar color theme and dark/light mode.', 'Settings', 'appearance'],
           ['Notification Preferences', 'store.settings.index', 'notifications quotation demand alerts', 'Quotation demand alerts.', 'Settings', 'notifications'],
           ['Security', 'store.settings.index', 'security password account', 'Change password and account security.', 'Settings', 'security'],
-          ['Language', 'store.settings.index', 'language display', 'Display language preferences.', 'Settings', 'language'],
       ] as [$label, $route, $aliases, $description, $parent, $fragment]) {
           $aqAddSearchPage($label, $route, $aliases, $description, $parent, $fragment);
       }

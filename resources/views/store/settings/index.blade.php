@@ -27,10 +27,6 @@
           <div style="font-weight:700;font-size:14px;">Security</div>
           <div style="font-size:12px;color:#64748b;margin-top:3px;">Change password and account security.</div>
         </button>
-        <button type="button" class="main-settings-item" data-target="language" style="display:block;width:100%;text-align:left;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:#1e2922;cursor:pointer;">
-          <div style="font-weight:700;font-size:14px;">Language</div>
-          <div style="font-size:12px;color:#64748b;margin-top:3px;">Display language (coming soon).</div>
-        </button>
       </div>
     </div>
 
@@ -75,13 +71,6 @@
         <a href="{{ route('password.change') }}" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#f1f5f9;color:#3f5a46;font-weight:700;text-decoration:none;">Change password</a>
       </div>
 
-      <div id="language" class="settings-panel" style="display:none;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;">
-        <h2 style="font-size:15px;font-weight:800;color:#1e2922;margin:0 0 4px;">Language</h2>
-        <select disabled style="padding:8px 10px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#64748b;">
-          <option selected>English</option>
-          <option>Tagalog</option>
-        </select>
-      </div>
     </div>
 
     @include('partials.notifications-settings')

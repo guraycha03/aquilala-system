@@ -58,7 +58,7 @@
   .fd-head > * + * { margin-top: 10px; }
   .fd-eyebrow {
     font-size: 12px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 0.16em; color: #71816F; margin: 0;
+    letter-spacing: 0.16em; color: #5E6E5C; margin: 0;
   }
   .fd-title {
     font-size: 24px; font-weight: 600; letter-spacing: -0.025em;
