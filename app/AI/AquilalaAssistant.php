@@ -232,8 +232,8 @@ class AquilalaAssistant
         if (($user?->role ?? null) === 'farmer'
             && preg_match('/\b(?:add|create|upload|list|insert|register|ilagay|maglagay|lagay|gumawa)\b[^.?!]{0,50}\b(?:product|products|item|items|supplies|produkto)\b/iu', $message)) {
             $browseLink = \Illuminate\Support\Facades\Route::has('farmer.products.browse')
-                ? '[Browse Supplies](' . route('farmer.products.browse') . ')'
-                : 'Browse Supplies';
+                ? '[Browse Products](' . route('farmer.products.browse') . ')'
+                : 'Browse Products';
 
             $reply = $this->wantsTagalog($message)
                 ? "Ang pagdaragdag ng produkto ay gawain ng may-ari ng tindahan. Bilang magsasaka, maaari kayong mag-browse sa $browseLink at tanungin ako tungkol sa presyo o inputs. Kung may tindahan kayo, gamitin ang inyong store account para magdagdag ng produkto."
@@ -872,10 +872,10 @@ class AquilalaAssistant
                     'id'    => 'buy_supplies',
                     'match' => '/\b(?:how|paano|pano|where)\b[^.?!]{0,50}\b(?:buy|order|purchase|inquire|umorder|bumili)\b'
                         . '|\b(?:buy|order|purchase)\b[^.?!]{0,40}\bsupplies\b/iu',
-                    'label' => 'Browse Supplies',
+                    'label' => 'Browse Products',
                     'route' => 'farmer.products.browse',
                     'steps' => [
-                        'Open **Browse Supplies** and search for the product you need.',
+                        'Open **Browse Products** and search for the product you need.',
                         'Tap the product to see its price, stock, and the store that carries it.',
                         'Send your inquiry from that page — the store sees it and replies with the current price.',
                     ],
@@ -2433,14 +2433,14 @@ class AquilalaAssistant
      * Words a member uses for a page without naming it.
      *
      * "Where is the product catalog?" shares no word with the page actually
-     * called *Browse Supplies*, so the label match scored nothing and the
+     * called *Browse Products*, so the label match scored nothing and the
      * turn fell through to a product search that answered a question nobody
      * asked. These are the aliases a person reaches for instead of our label.
      *
      * @var array<string, array<int, string>>
      */
     private const PAGE_SYNONYMS = [
-        'Browse Supplies'        => ['catalog', 'catalogue', 'product', 'products', 'supplies', 'shop', 'store', 'items', 'goods'],
+        'Browse Products'        => ['catalog', 'catalogue', 'product', 'products', 'supplies', 'shop', 'store', 'items', 'goods'],
         'Product Listings'       => ['catalog', 'catalogue', 'product', 'products', 'listings', 'items'],
         'Inventory'              => ['stock', 'stocks', 'supplies', 'items', 'products'],
         'Crop Guide'             => ['directory', 'catalog', 'catalogue', 'crops', 'crop'],
@@ -2537,8 +2537,8 @@ class AquilalaAssistant
             'My Crops' => 'where you can manage your crop batches.',
             'Harvest Reports' => 'where you can view your harvest history and reports.',
             'My Cost Quotations' => 'where you can create and review your cost quotations.',
-            'Browse Supplies' => 'where you can browse available farming supplies.',
-            'Recommended Supplies' => 'where you can see recommendation results.',
+            'Browse Products' => 'where you can browse available farm products.',
+            'Product Recommendations' => 'where you can see recommended products.',
             'Top Quoted Products' => 'where you can check frequently quoted products.',
             'Available Stores' => 'where you can find stores.',
             'Crop Guide' => 'where you can check available crops and guidance.',
@@ -2599,8 +2599,8 @@ class AquilalaAssistant
                 'My Crops' => 'farmer.crops.index',
                 'Harvest Reports' => 'farmer.harvests.index',
                 'My Cost Quotations' => 'farmer.quotations.index',
-                'Browse Supplies' => 'farmer.products.browse',
-                'Recommended Supplies' => 'farmer.recommendations.index',
+                'Browse Products' => 'farmer.products.browse',
+                'Product Recommendations' => 'farmer.recommendations.index',
                 'Top Quoted Products' => 'farmer.top-quoted.index',
                 'Available Stores' => 'farmer.stores.index',
                 'Crop Guide' => 'farmer.crops-directory.index',

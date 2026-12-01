@@ -106,7 +106,7 @@ class PwaSetupTest extends TestCase
         $js = file_get_contents(public_path('js/net-status.js'));
         $this->assertStringContainsString("fetch('/up'", $js, 'the strip must probe the real server, not just navigator.onLine');
         $this->assertStringContainsString('AQ_NET', $js, 'the strip must listen to the service worker');
-        $this->assertStringContainsString('aq-netbar-on', $js, 'the strip must offset the fixed chrome instead of covering it');
+        $this->assertStringContainsString('aq-netbar-visible', $js, 'the strip must offset the fixed chrome instead of covering it');
         $this->assertStringContainsString('turbo:load', $js, 'Turbo swaps <body>, so the strip has to be re-attached');
 
         // Both shells: the signed-in app and the login page behind it.

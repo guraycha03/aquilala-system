@@ -131,7 +131,7 @@
                     <circle cx="11" cy="11" r="8"/>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
-                <span>Browse Supplies</span>
+                <span>Browse Products</span>
             </a>
 
             <a href="{{ route('farmer.quotations.request') }}" class="fd-action">

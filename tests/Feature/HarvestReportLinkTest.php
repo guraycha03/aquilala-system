@@ -6,6 +6,7 @@ use App\Models\Crop;
 use App\Models\FarmerCrop;
 use App\Models\HarvestReport;
 use App\Models\User;
+use App\Services\CropLibraryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,7 +15,9 @@ class HarvestReportLinkTest extends TestCase
     use RefreshDatabase;
 
     private User $farmer;
+
     private User $other;
+
     private Crop $rice;
 
     protected function setUp(): void
@@ -78,7 +81,8 @@ class HarvestReportLinkTest extends TestCase
             'crop_type' => 'Rice',
             'season' => 'wet',
             'land_area' => 1.5,
-            'actual_yield_metric_tons' => 5.5,
+            'actual_yield' => 5.5,
+            'yield_unit' => 'mt',
             'actual_total_expenses' => 30000,
             'harvest_date' => now()->subDays(2)->toDateString(),
         ], $overrides);
@@ -122,7 +126,8 @@ class HarvestReportLinkTest extends TestCase
         $response->assertSee('name="crop_batch_id"', false);
         $response->assertSee('<option value=""', false);
         $response->assertSee('None', false);
-        $response->assertSee('name="actual_yield_metric_tons"', false);
+        $response->assertSee('name="actual_yield"', false);
+        $response->assertSee('name="yield_unit"', false);
         $response->assertDontSee('RICE-PENDING');
         $response->assertDontSee('No crop batches ready to report');
     }
@@ -145,7 +150,8 @@ class HarvestReportLinkTest extends TestCase
                 'crop_type' => 'Corn',
                 'season' => 'dry',
                 'land_area' => 2.5,
-                'actual_yield_metric_tons' => 4.2,
+                'actual_yield' => 4.2,
+                'yield_unit' => 'mt',
                 'actual_total_expenses' => 15000,
                 'harvest_date' => now()->subDays(45)->toDateString(),
             ])
@@ -157,7 +163,7 @@ class HarvestReportLinkTest extends TestCase
         $this->assertSame(2.5, (float) $report->land_area);
         $this->assertSame(4.2, (float) $report->actual_yield_metric_tons);
         $this->assertSame(now()->subDays(45)->toDateString(), $report->harvest_date->toDateString());
-        $this->assertNull($report->variety);
+        $this->assertSame(CropLibraryService::GENERAL_VARIETY, $report->variety);
 
         // Nothing was planted, so nothing may be marked harvested.
         $this->assertSame(0, FarmerCrop::count());

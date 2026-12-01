@@ -388,7 +388,7 @@ class ProductSpecFieldsTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $category = $this->category('Nitrogen Fertilizer');
+        $category = $this->groupWithChild('Fertilizer', 'Nitrogen Fertilizer');
 
         $this->actingAs($store)->post(route('store.products.store'), $this->payload($category, [
             'name'          => 'Urea Fertilizer (46-0-0)',

@@ -67,8 +67,8 @@ return [
         'label' => 'Farm Supplies',
         'icon' => '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
         'items' => [
-            ['label' => 'Browse Supplies', 'routes' => ['farmer.products.browse', 'farmer.products.show']],
-            ['label' => 'Recommended Supplies', 'routes' => ['farmer.recommendations.index']],
+            ['label' => 'Browse Products', 'routes' => ['farmer.products.browse', 'farmer.products.show']],
+            ['label' => 'Product Recommendations', 'routes' => ['farmer.recommendations.index']],
             ['label' => 'Top Quoted Products', 'routes' => ['farmer.top-quoted.index']],
             ['label' => 'Available Stores', 'routes' => ['farmer.stores.index']],
         ],

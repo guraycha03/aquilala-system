@@ -1,6 +1,6 @@
 @extends('layouts.sidebar')
 
-@section('title', 'Recommended Supplies')
+@section('title', 'Product Recommendations')
 
 @section('content')
 @php
@@ -335,11 +335,11 @@
 
 <x-breadcrumb :items="[
   ['label' => 'Farm Supplies', 'url' => route('farmer.products.browse')],
-  ['label' => 'Recommended Supplies'],
+  ['label' => 'Product Recommendations'],
 ]"/>
 
 <div class="page-header">
-  <h1 class="page-title">Recommended Supplies</h1>
+  <h1 class="page-title">Product Recommendations</h1>
   <p class="page-subtitle">
     Inputs picked for your crops and the current season — from the stores around Bulan.
   </p>
@@ -418,7 +418,7 @@
   </span>
   <div class="rq-how__text">
     <h2>How these are chosen</h2>
-    <p>We look at your crops, quotations, planting logs and harvest reports, then match them with each product’s own use guide and the season you’re in.</p>
+    <p>We look at your crops, quotations, planting logs and harvest reports, then match products to their use guides, planting window and current season.</p>
   </div>
   <span class="rq-how__cta">
     View reasons
@@ -432,7 +432,7 @@
     <p style="font-size: 13px; color: #879a8c; margin: 4px 0 0 0;">Curated for your crops, your season and your land.</p>
   </div>
   <a href="{{ route('farmer.products.browse') }}" style="font-size: 13px; font-weight: 700; color: #143d23; text-decoration: none; padding: 9px 16px; border-radius: 10px; background: #F3F5F0; border: 1px solid #E0E5DB; display: inline-flex; align-items: center; gap: 6px;">
-    Browse all supplies
+    Browse all products
     <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
   </a>
 </div>
@@ -448,7 +448,7 @@
   :categories="$categories"
   :price-min="$priceMin"
   :price-max="$priceMax"
-  search-placeholder="Search recommended supplies, SKU, brand..."
+  search-placeholder="Search recommended products, SKU, brand..."
   noun="recommendations" />
 
 <div class="product-grid" id="srProductGrid">

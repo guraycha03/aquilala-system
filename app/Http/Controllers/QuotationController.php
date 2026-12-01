@@ -10,10 +10,12 @@ use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\StoreAiSummary;
 use App\Models\User;
+use App\Helpers\SeasonHelper;
 use App\Services\ActivityLogger;
 use App\Services\CostQuotationEngine;
 use App\Services\StoreDemandService;
 use App\Services\CropLibraryService;
+use App\Services\QuotableProductService;
 use App\Support\CropPalette;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class QuotationController extends Controller
 {
@@ -471,37 +474,68 @@ PROMPT;
     /**
      * Show the farmer the quotation request form.
      */
-    public function farmerCreate()
+    public function farmerCreate(Request $request, QuotableProductService $quotables)
     {
         // One list of the crops the system offers, written once in the
         // Sorsogon crop library.
         $library = app(CropLibraryService::class);
         $allCrops = $library->offeredNames();
 
+        $cropTypes = $allCrops;
+        $preselectedProduct = null;
+        $productSeasonsByCrop = [];
+        $selSeason = SeasonHelper::getCurrentSeason();
+
+        // Product-first entry from a product information page. The product,
+        // not a broad category, decides which crops and seasons are shown.
+        if ($request->filled('product_id')) {
+            $product = Product::with(['category.parent', 'cropTypes', 'decisionFormulas'])
+                ->find($request->integer('product_id'));
+
+            if (! $product || ! $quotables->isQuotable($product)) {
+                return redirect()->route('farmer.quotations.request')
+                    ->with('error', 'That product is not available for cost quotation.');
+            }
+
+            $preselectedProduct = $quotables->contextFor($product);
+            $cropTypes = $preselectedProduct['crops'];
+            $productSeasonsByCrop = $preselectedProduct['seasons_by_crop'];
+            $selSeason = count($preselectedProduct['seasons']) === 1
+                ? $preselectedProduct['seasons'][0]
+                : null;
+        }
+
         // Season compatibility per crop, taken directly from the crop
         // library's own `seasons` field (wet/dry). Nothing is invented.
         $cropSeasons = [];
         $cropVarieties = [];
-        foreach ($allCrops as $cropName) {
+        foreach ($cropTypes as $cropName) {
             $entry = $library->forName($cropName);
-            $cropSeasons[$cropName] = array_values(array_intersect(
-                ['wet', 'dry'],
-                (array) ($entry['seasons'] ?? [])
-            ));
+            $cropSeasons[$cropName] = $entry
+                ? array_values(array_intersect(['wet', 'dry'], (array) ($entry['seasons'] ?? [])))
+                : ['wet', 'dry'];
+            if ($preselectedProduct) {
+                $cropSeasons[$cropName] = array_values(array_intersect(
+                    $cropSeasons[$cropName],
+                    $productSeasonsByCrop[$cropName] ?? []
+                ));
+            }
             $cropVarieties[$cropName] = $library->varietiesFor($cropName);
         }
 
         return view('farmer.quotations.request', [
-            'cropTypes'     => $allCrops,
-            'cropSeasons'   => $cropSeasons,
-            'cropVarieties' => $cropVarieties,
+            'cropTypes'          => $cropTypes,
+            'cropSeasons'        => $cropSeasons,
+            'cropVarieties'      => $cropVarieties,
+            'preselectedProduct' => $preselectedProduct,
+            'selSeason'          => $selSeason,
         ]);
     }
 
     /**
      * AJAX endpoint: return products linked to a crop type + season.
      */
-    public function farmerProducts(Request $request)
+    public function farmerProducts(Request $request, QuotableProductService $quotables)
     {
         $validated = $request->validate([
             'crop_type' => ['required', 'string', 'max:255'],
@@ -510,7 +544,7 @@ PROMPT;
 
         $cropType = ucwords(strtolower(trim($validated['crop_type'])));
 
-        $products = Product::select('products.id', 'products.name', 'products.sku', 'products.price', 'products.price_unit', 'products.stock_quantity', 'products.stock_unit', 'products.brand', 'products.status', 'products.category_id', 'products.package_size', 'products.package_unit')
+        $products = Product::select('products.id', 'products.name', 'products.sku', 'products.price', 'products.price_unit', 'products.stock_quantity', 'products.stock_unit', 'products.brand', 'products.status', 'products.category_id', 'products.package_size', 'products.package_unit', 'products.recommended_season')
             ->where(function ($query) use ($cropType, $validated) {
                 $query->whereHas('decisionFormulas', function ($formulas) use ($cropType, $validated) {
                     $formulas->whereRaw('LOWER(crop_type) = ?', [strtolower($cropType)])
@@ -521,9 +555,11 @@ PROMPT;
             })
             ->whereIn('products.recommended_season', [$validated['season'], 'both'])
             ->where('products.status', 'active')
-            ->with('category:id,name')
+            ->with(['category.parent', 'cropTypes', 'decisionFormulas'])
             ->distinct()
             ->get()
+            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $validated['season']))
+            ->values()
             ->map(fn ($p) => [
                 'id' => $p->id,
                 'name' => $p->display_name,
@@ -544,7 +580,7 @@ PROMPT;
      * Farmer submits → auto-computed instantly via CostQuotationEngine.
      * No store approval needed. The estimate is immediately available.
      */
-    public function farmerStore(Request $request)
+    public function farmerStore(Request $request, QuotableProductService $quotables)
     {
         $validated = $request->validate([
             'crop_type' => ['required', 'string', 'max:255'],
@@ -558,6 +594,7 @@ PROMPT;
             'budget_strict' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'selected_product_ids' => ['nullable', 'string'],
+            'deselected_product_ids' => ['nullable', 'string'],
             'valid_days' => ['nullable', 'integer', 'in:3,5,7'],
         ]);
 
@@ -575,15 +612,71 @@ PROMPT;
         $validated['variety'] = $varietyOpt['name'] ?? ($validated['variety'] ?? CropLibraryService::GENERAL_VARIETY);
         $validated['variety_key'] = $varietyOpt['key'] ?? ($varietyKey ?? CropLibraryService::GENERAL_VARIETY_KEY);
 
-        // Parse selected product IDs
+        // Parse selected product IDs, then re-check every hidden-input id.
+        // The browser can preselect a product, but only the server decides
+        // whether that product is still active, in stock, quotable and valid
+        // for the submitted crop and season.
         $selectedProductIds = [];
+        $deselectedProductIds = [];
         if (! empty($validated['selected_product_ids'])) {
             $decoded = json_decode($validated['selected_product_ids'], true);
-            if (is_array($decoded) && count($decoded) > 0) {
-                $selectedProductIds = array_map('intval', $decoded);
-                $existingIds = Product::whereIn('id', $selectedProductIds)->pluck('id')->toArray();
-                $selectedProductIds = array_values(array_intersect($selectedProductIds, $existingIds));
+            if (! is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+                return back()->withErrors([
+                    'selected_product_ids' => 'The selected product list is invalid. Please choose your products again.',
+                ])->withInput();
             }
+
+            $requestedIds = [];
+            foreach ($decoded as $id) {
+                $validatedId = filter_var($id, FILTER_VALIDATE_INT);
+                if ($validatedId === false || $validatedId < 1) {
+                    return back()->withErrors([
+                        'selected_product_ids' => 'The selected product list is invalid. Please choose your products again.',
+                    ])->withInput();
+                }
+                $requestedIds[] = $validatedId;
+            }
+            $requestedIds = array_values(array_unique($requestedIds));
+
+            if ($requestedIds !== []) {
+                $products = Product::with(['category.parent', 'cropTypes', 'decisionFormulas'])
+                    ->whereIn('id', $requestedIds)
+                    ->get()
+                    ->keyBy('id');
+
+                $invalid = collect($requestedIds)->contains(function (int $id) use ($products, $quotables, $cropType, $validated) {
+                    $product = $products->get($id);
+
+                    return ! $product || ! $quotables->isCompatible($product, $cropType, $validated['season']);
+                });
+
+                if ($invalid) {
+                    return back()->withErrors([
+                        'selected_product_ids' => 'One or more selected products are not available for this crop and season.',
+                    ])->withInput();
+                }
+
+                $selectedProductIds = $requestedIds;
+            }
+        }
+        if (! empty($validated['deselected_product_ids'])) {
+            $decoded = json_decode($validated['deselected_product_ids'], true);
+            if (! is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+                return back()->withErrors([
+                    'selected_product_ids' => 'The product exclusions are invalid. Please choose your products again.',
+                ])->withInput();
+            }
+
+            foreach ($decoded as $id) {
+                $validatedId = filter_var($id, FILTER_VALIDATE_INT);
+                if ($validatedId === false || $validatedId < 1) {
+                    return back()->withErrors([
+                        'selected_product_ids' => 'The product exclusions are invalid. Please choose your products again.',
+                    ])->withInput();
+                }
+                $deselectedProductIds[] = $validatedId;
+            }
+            $deselectedProductIds = array_values(array_unique($deselectedProductIds));
         }
 
         // Use CostQuotationEngine to auto-compute the full quotation
@@ -599,12 +692,15 @@ PROMPT;
                 'budget_cap' => isset($validated['budget_cap']) ? (float) $validated['budget_cap'] : null,
                 'budget_strict' => ! empty($validated['budget_strict']),
                 'selected_products' => ! empty($selectedProductIds) ? $selectedProductIds : null,
+                'excluded_products' => $deselectedProductIds,
                 'notes' => $validated['notes'] ?? null,
                 'valid_days' => (int) ($validated['valid_days'] ?? CostQuotationEngine::DEFAULT_VALID_DAYS),
             ], Auth::user());
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             // Fallback: create a basic quotation without items if engine fails
-            $quotation = DB::transaction(function () use ($validated, $cropType) {
+            $quotation = DB::transaction(function () use ($validated, $cropType, $selectedProductIds, $deselectedProductIds) {
                 $q = Quotation::create([
                     'user_id' => Auth::id(),
                     'quotation_number' => 'QT-'.date('Y').'-'.strtoupper(Str::random(6)),
@@ -623,11 +719,17 @@ PROMPT;
                 // Try to add items from DecisionFormula manually. Grouped by
                 // product so a multi-stage rule lands as one item with the
                 // stages summed, not one item per stage.
-                $formulas = DecisionFormula::with('product')
+                $formulaQuery = DecisionFormula::with('product')
                     ->whereCrop($cropType)
-                    ->where('season', $validated['season'])
-                    ->get()
-                    ->groupBy('product_id');
+                    ->where('season', $validated['season']);
+
+                if ($selectedProductIds !== []) {
+                    $formulaQuery->whereIn('product_id', $selectedProductIds);
+                } elseif ($deselectedProductIds !== []) {
+                    $formulaQuery->whereNotIn('product_id', $deselectedProductIds);
+                }
+
+                $formulas = $formulaQuery->get()->groupBy('product_id');
 
                 if ($formulas->isNotEmpty()) {
                     $totalCost = 0;

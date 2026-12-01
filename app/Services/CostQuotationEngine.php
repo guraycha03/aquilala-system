@@ -139,7 +139,13 @@ class CostQuotationEngine
         // ─── 2. Determine what products to include ─────────────────
         // If specific products selected, use those; otherwise fetch all
         // matching products available in the store owner's catalog.
-        $products = $this->resolveProducts($cropType, $season, $storeOwner?->id, $selectedIds);
+        $products = $this->resolveProducts(
+            $cropType,
+            $season,
+            $storeOwner?->id,
+            $selectedIds,
+            $input['excluded_products'] ?? []
+        );
 
         // ─── 3. Look up DecisionFormula records for base rates ─────
         // Grouped by product: one product can carry several stage rows
@@ -527,6 +533,8 @@ class CostQuotationEngine
             'budget_strict'     => ['nullable', 'boolean'],
             'selected_products' => ['nullable', 'array'],
             'selected_products.*' => ['integer', 'exists:products,id'],
+            'excluded_products' => ['nullable', 'array'],
+            'excluded_products.*' => ['integer', 'min:1'],
             'notes'             => ['nullable', 'string', 'max:2000'],
         ], [
             'crop_type.required'       => 'Please specify the crop type.',
@@ -560,9 +568,15 @@ class CostQuotationEngine
      * request has no store owner, and reading an id off a null user used to
      * throw before a single product was looked at.
      */
-    private function resolveProducts(string $cropType, string $season, ?int $storeId, array $selectedIds): \Illuminate\Support\Collection
+    private function resolveProducts(
+        string $cropType,
+        string $season,
+        ?int $storeId,
+        array $selectedIds,
+        array $excludedIds = []
+    ): \Illuminate\Support\Collection
     {
-        $query = Product::active()->with('category');
+        $query = Product::active()->with(['category.parent', 'cropTypes', 'decisionFormulas']);
 
         if (!empty($selectedIds)) {
             $query->whereIn('id', $selectedIds);
@@ -599,21 +613,29 @@ class CostQuotationEngine
                     });
                 });
             }
+
+            if ($excludedIds !== []) {
+                $query->whereNotIn('products.id', $excludedIds);
+            }
         }
 
         // Include any product from this store if computing as store owner
         // Otherwise get from any store (for farmer-initiated requests)
-        $products = $query->get();
+        $quotables = app(QuotableProductService::class);
+        $candidates = $query->get();
+        $products = $candidates
+            ->filter(fn (Product $product) => $quotables->isCompatible($product, $cropType, $season))
+            ->values();
 
-        // Ensure at least some products are returned
-        if ($products->isEmpty()) {
-            // Last resort: get any active fertilizers/seeds
-            $products = Product::active()
-                ->whereHas('category', fn($q) => $q->whereIn('name', [
-                    'Fertilizers', 'Seeds', 'Pesticides', 'Crop Protection'
-                ]))
-                ->take(5)
-                ->get();
+        if ($selectedIds !== [] && $products->count() !== count(array_unique($selectedIds))) {
+            throw ValidationException::withMessages([
+                'selected_products' => 'One or more selected products are not available for this crop and season.',
+            ]);
+        }
+        if ($products->isEmpty() && $excludedIds !== []) {
+            throw ValidationException::withMessages([
+                'selected_products' => 'No other products are available for this crop and season. Choose a product or change the crop or season.',
+            ]);
         }
 
         // The farmer picked nothing: suggest the best product for each job

@@ -4,7 +4,14 @@
 
 @section('content')
 @php
-  $selSeason = old('season') ?? $globalSeason;
+  // The controller supplies the current season for a generic request, a
+  // product-specific season when only one applies, or null when the farmer
+  // still needs to choose between seasons that suit the product.
+  $selSeason = old('season') ?? ($selSeason ?? null);
+  $initialCrop = old('crop_type')
+    ?? ($preselectedProduct && count($preselectedProduct['crops']) === 1
+        ? $preselectedProduct['crops'][0]
+        : '');
   $climate = $globalClimateInfo;
 @endphp
 <style>
@@ -24,6 +31,15 @@
   .input-hint {
     font-size: 12px; color: #879a8c; margin-top: 8px; line-height: 1.6;
   }
+  .preselect-note {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #edf6ee; border: 1px solid #cfe2d3; border-radius: 11px;
+    padding: 12px 15px; margin-bottom: 18px;
+    color: #35523a; font-size: 13px; line-height: 1.55;
+  }
+  .preselect-note strong { color: #173d23; }
+  .season-card.is-disabled { opacity: .45; cursor: not-allowed; }
+  .season-card.is-disabled:hover { border-color: #d7dfda; }
   .opt-tag { color: #94a3b8; font-weight: 400; }
   select.input-field {
     appearance: none;
@@ -365,8 +381,13 @@
   }
 </style>
 
-<script type="application/json" id="cropSeasons">{!! json_encode($cropSeasons ?? [], JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/json" id="cropVarietiesData">{!! json_encode($cropVarieties ?? [], JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/json" id="cropSeasons">{!! json_encode($cropSeasons ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script type="application/json" id="cropVarietiesData">{!! json_encode($cropVarieties ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script type="application/json" id="preselectedProductData">{!! json_encode($preselectedProduct ?? null, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script type="application/json" id="oldProductSelections">{!! json_encode([
+  'selected' => old('selected_product_ids', '[]'),
+  'deselected' => old('deselected_product_ids', '[]'),
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 
 <x-breadcrumb :items="[
   ['label' => 'My Cost Quotations', 'url' => route('farmer.quotations.index')],
@@ -406,6 +427,26 @@
   </div>
 @endif
 
+@if(session('error'))
+  <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 11px; padding: 13px 17px; margin-bottom: 18px; color: #9a3412; font-size: 13.5px;">
+    {{ session('error') }}
+  </div>
+@endif
+
+@if($preselectedProduct)
+  <div class="preselect-note" id="preselect-note">
+    <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span>
+      <strong>{{ $preselectedProduct['name'] }}</strong> is selected for this quotation.
+      @if(count($preselectedProduct['crops']) > 1)
+        Choose the crop it will be used for; the crop list is limited to crops this product suits.
+      @else
+        The crop list is limited to crops this product suits. You can still add or remove products below.
+      @endif
+    </span>
+  </div>
+@endif
+
 <form action="{{ route('farmer.quotations.store') }}" method="POST" class="form-sheet" id="quotationForm">
   @csrf
 
@@ -422,8 +463,8 @@
         <svg class="crop-search-icon" viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" id="crop-search" class="crop-search-input"
                placeholder="Search or select a crop..." autocomplete="off"
-               value="{{ old('crop_type') }}">
-        <input type="hidden" name="crop_type" id="crop_type" value="{{ old('crop_type') }}">
+               value="{{ $initialCrop }}">
+        <input type="hidden" name="crop_type" id="crop_type" value="{{ $initialCrop }}">
         <div id="crop-dropdown" class="crop-dropdown">
           @foreach($cropTypes as $type)
             <div class="crop-dropdown-item" data-value="{{ $type }}">{{ $type }}</div>
@@ -766,6 +807,19 @@
 (function () {
   // --- Searchable Crop Selector ---
   const cropSeasons = JSON.parse((document.getElementById('cropSeasons') || {}).textContent || '{}');
+  const preselectedProduct = JSON.parse((document.getElementById('preselectedProductData') || {}).textContent || 'null');
+  const oldProductSelections = JSON.parse((document.getElementById('oldProductSelections') || {}).textContent || '{}');
+
+  function idSetFromOldInput(value) {
+    try {
+      const ids = typeof value === 'string' ? JSON.parse(value || '[]') : value;
+      return new Set(Array.isArray(ids)
+        ? ids.map(Number).filter(id => Number.isSafeInteger(id) && id > 0)
+        : []);
+    } catch (error) {
+      return new Set();
+    }
+  }
 
   function syncSeasonCards() {
     document.querySelectorAll('.season-card').forEach(function (card) {
@@ -779,14 +833,25 @@
     const dryRadio = document.querySelector('input[name="season"][value="dry"]');
     if (!wetRadio || !dryRadio) return;
 
-    const allowed = Object.prototype.hasOwnProperty.call(cropSeasons, cropName)
+    let allowed = Object.prototype.hasOwnProperty.call(cropSeasons, cropName)
       ? cropSeasons[cropName]
       : ['wet', 'dry'];
+
+    if (preselectedProduct) {
+      const productSeasons = preselectedProduct.seasons_by_crop
+        && preselectedProduct.seasons_by_crop[cropName];
+      allowed = Array.isArray(productSeasons)
+        ? allowed.filter(s => productSeasons.includes(s))
+        : [];
+    }
 
     wetRadio.disabled = !allowed.includes('wet');
     dryRadio.disabled = !allowed.includes('dry');
 
-    if (allowed.length === 1) {
+    if (allowed.length === 0) {
+      wetRadio.checked = false;
+      dryRadio.checked = false;
+    } else if (allowed.length === 1) {
       if (allowed[0] === 'wet') {
         wetRadio.checked = true;
       } else {
@@ -812,6 +877,7 @@
     document.querySelectorAll('.season-card').forEach(function (card) {
       const radio = card.querySelector('input[name="season"]');
       if (!radio) return;
+      card.classList.toggle('is-disabled', radio.disabled);
       card.style.opacity = radio.disabled ? '0.45' : '1';
       card.style.pointerEvents = radio.disabled ? 'none' : 'auto';
     });
@@ -859,7 +925,9 @@ const cropSearchInput = document.getElementById('crop-search');
       item.style.display = match ? '' : 'none';
       if (match) anyVisible = true;
     });
-    if (!anyVisible && q) {
+    // Product-first requests must stay within the product's crop tags; no
+    // free-text crop can be introduced that the server would reject.
+    if (!anyVisible && q && !preselectedProduct) {
       let customItem = cropDropdown.querySelector('.crop-custom-option');
       if (!customItem) {
         customItem = document.createElement('div');
@@ -1004,7 +1072,8 @@ const cropSearchInput = document.getElementById('crop-search');
   const selectedEl = document.getElementById('selected-products');
 
   let allProducts = [];
-  let selectedIds = new Set();
+  let selectedIds = idSetFromOldInput(oldProductSelections.selected);
+  const deselectedProductIds = idSetFromOldInput(oldProductSelections.deselected);
   let debounceTimer = null;
 
   const productsUrl = '{{ route("farmer.quotations.products") }}';
@@ -1039,10 +1108,24 @@ const cropSearchInput = document.getElementById('crop-search');
     .then(r => r.json())
     .then(products => {
       allProducts = products;
+      const validIds = new Set(allProducts.map(p => Number(p.id)));
+
+      // Drop stale picks when the crop/season changes, then restore the
+      // product that opened this form unless the farmer removed it.
+      [...selectedIds].forEach(id => {
+        if (!validIds.has(Number(id))) selectedIds.delete(id);
+      });
+      if (preselectedProduct
+          && !deselectedProductIds.has(Number(preselectedProduct.id))
+          && validIds.has(Number(preselectedProduct.id))) {
+        selectedIds.add(Number(preselectedProduct.id));
+      }
+
       loadingEl.style.display = 'none';
       selectorEl.style.display = '';
       populateCategoryOptions();
       renderDropdown('');
+      renderSelected();
     })
     .catch(() => {
       loadingEl.innerHTML = '<span style="color:#dc2626;">Failed to load products.</span>';
@@ -1087,8 +1170,10 @@ const cropSearchInput = document.getElementById('crop-search');
 
     if (selectedIds.has(id)) {
       selectedIds.delete(id);
+      deselectedProductIds.add(Number(id));
     } else {
       selectedIds.add(id);
+      deselectedProductIds.delete(Number(id));
     }
     renderSelected();
     renderDropdown(searchInput.value);
@@ -1177,6 +1262,16 @@ const cropSearchInput = document.getElementById('crop-search');
       document.getElementById('quotationForm').appendChild(hidden);
     }
     hidden.value = JSON.stringify([...selectedIds]);
+
+    let excluded = document.getElementById('deselected_product_ids');
+    if (!excluded) {
+      excluded = document.createElement('input');
+      excluded.type = 'hidden';
+      excluded.name = 'deselected_product_ids';
+      excluded.id = 'deselected_product_ids';
+      document.getElementById('quotationForm').appendChild(excluded);
+    }
+    excluded.value = JSON.stringify([...deselectedProductIds]);
   }
 
   function escapeHtml(str) {
@@ -1186,6 +1281,7 @@ const cropSearchInput = document.getElementById('crop-search');
 
   window._removeProduct = function (id) {
     selectedIds.delete(id);
+    deselectedProductIds.add(Number(id));
     renderSelected();
     renderDropdown(searchInput.value);
   };

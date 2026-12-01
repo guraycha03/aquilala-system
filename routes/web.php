@@ -483,7 +483,9 @@ Route::middleware(['auth', 'password.setup'])->group(function () {
         Route::get('/members/uploads', fn () => redirect()->route('admin.members.index', ['#' => 'uploads']))
             ->name('members.uploads');
 
-        Route::get('/members/{member}', [AdminMemberController::class, 'show'])->name('members.show');
+        Route::get('/members/{member}', [AdminMemberController::class, 'show'])
+            ->whereNumber('member')
+            ->name('members.show');
         Route::get('/members/{member}/edit', [AdminMemberController::class, 'edit'])
             ->name('members.edit')
             ->middleware('shield');

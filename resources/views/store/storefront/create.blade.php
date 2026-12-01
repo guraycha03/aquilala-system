@@ -348,6 +348,16 @@
                 </div>
 
                 <div class="form-group full-width">
+                    <label for="crop_types">Recommended Crop Types</label>
+                    <x-crop-type-multiselect
+                        :crop-types="$cropTypes"
+                        :selected-crops="old('crop_types', [])"
+                        id="crop_types"
+                    />
+                    <span class="hint">Choose every crop this product is suitable for. These selections control where it can be used in cost quotations.</span>
+                </div>
+
+                <div class="form-group full-width">
                     <label for="description">Product Description</label>
                     <textarea class="form-control" id="description" name="description" placeholder="Describe the product, usage, benefits, and application notes...">{{ old('description') }}</textarea>
                 </div>

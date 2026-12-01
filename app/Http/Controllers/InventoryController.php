@@ -52,8 +52,7 @@ class InventoryController extends Controller
         } elseif ($status === 'out') {
             $query->where(function ($sub) {
                 $sub->where('stock_quantity', '<=', 0)
-                    ->orWhere('status', 'out_of_stock')
-                    ->orWhere('status', 'discontinued');
+                    ->orWhere('status', 'out_of_stock');
             });
         }
 

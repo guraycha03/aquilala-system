@@ -1287,7 +1287,7 @@
           <li>
             <a href="{{ route('farmer.recommendations.index') }}" class="{{ request()->routeIs('farmer.recommendations.index') ? 'active' : '' }}">
               <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              Recommendations
+              Product Recommendations
             </a>
           </li>
           <li>
@@ -2518,8 +2518,8 @@
           ['My Crops', 'farmer.crops.index', 'crops batches'],
           ["Farmer's Harvest", 'farmer.harvests.index', 'harvest list reports'],
           ['My Cost Quotations', 'farmer.quotations.index', 'quotation request cost'],
-          ['Browse Supplies', 'farmer.products.browse', 'products supplies inputs'],
-          ['Recommended Supplies', 'farmer.recommendations.index', 'recommendation supplies'],
+          ['Browse Products', 'farmer.products.browse', 'products supplies inputs'],
+          ['Product Recommendations', 'farmer.recommendations.index', 'recommendation supplies'],
           ['Top Quoted Products', 'farmer.top-quoted.index', 'quoted products'],
           ['Available Stores', 'farmer.stores.index', 'stores partner'],
           ['Crop Guide', 'farmer.crops-directory.index', 'crop guide'],

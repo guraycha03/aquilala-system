@@ -63,11 +63,24 @@ class AiSuggestionCurationTest extends TestCase
      */
     private function makeFormulaProduct(string $categoryName, string $name, float $price, int $stock = 10): Product
     {
-        $category = Category::firstWhere('name', $categoryName)
+        $groupName = match ($categoryName) {
+            'Rice Seeds' => 'Seeds and Planting Materials',
+            'Complete Fertilizer', 'Organic Fertilizer' => 'Fertilizer',
+            default => $categoryName,
+        };
+        $group = Category::firstWhere('name', $groupName)
             ?? Category::create([
-                'name' => $categoryName,
-                'slug' => Str::slug($categoryName) . '-' . uniqid(),
+                'name' => $groupName,
+                'slug' => Str::slug($groupName) . '-' . uniqid(),
             ]);
+        $category = $categoryName === $groupName
+            ? $group
+            : Category::firstWhere('name', $categoryName)
+                ?? Category::create([
+                    'parent_id' => $group->id,
+                    'name' => $categoryName,
+                    'slug' => Str::slug($categoryName) . '-' . uniqid(),
+                ]);
 
         $product = Product::create([
             'user_id'            => $this->store->id,

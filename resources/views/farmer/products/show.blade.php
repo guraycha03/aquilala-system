@@ -82,6 +82,12 @@
         border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; transition: background 0.2s;
     }
     .btn-quote:hover { background: #1a5a30; }
+    .btn-quote.is-disabled,
+    .btn-quote.is-disabled:hover {
+        background: #aab5ac; color: #f6f8f6; cursor: not-allowed;
+        opacity: .7; transform: none; box-shadow: none;
+    }
+    .quote-unavailable { align-self: center; color: #8a968e; font-size: 12px; }
 
     .main-info-list { margin-top: 20px; border-top: 1px solid #eef2f6; padding-top: 8px; }
     .info-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #f1f5f4; font-size: 14px; }
@@ -342,11 +348,19 @@
             </div>
 
 @if(auth()->user()->role === 'farmer')
-            <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
-                <a href="{{ route('farmer.quotations.request', ['category_id' => $product->category_id]) }}" class="btn-quote">
-                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                    Generate Cost Quotation
-                </a>
+            <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                @if($quoteState['quotable'])
+                    <a href="{{ route('farmer.quotations.request', ['product_id' => $product->id]) }}" class="btn-quote">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        Generate Cost Quotation
+                    </a>
+                @else
+                    <button type="button" class="btn-quote is-disabled" disabled aria-disabled="true" title="{{ $quoteState['reason'] }}">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        Generate Cost Quotation
+                    </button>
+                    <span class="quote-unavailable">{{ $quoteState['reason'] }}</span>
+                @endif
             </div>
             @endif
 

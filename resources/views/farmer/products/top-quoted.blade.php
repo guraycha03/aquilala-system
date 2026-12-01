@@ -67,6 +67,8 @@
 
   .quote-link { font-size: 12px; font-weight: 700; color: #4A7A54; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
   .quote-link:hover { text-decoration: underline; }
+  .quote-link.is-disabled { color: #aab5ac; cursor: not-allowed; text-decoration: none; }
+  .quote-link.is-disabled:hover { text-decoration: none; }
 
   /* Empty state */
   .empty-state { text-align: center; padding: 60px 20px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; }
@@ -93,7 +95,7 @@
 
 <div class="page-header">
   <h1 class="page-title">Top Quoted Products</h1>
-  <p class="page-subtitle">Farm supplies other farmers request most in cost quotations across the whole system — ranked by real purchase intent, not ratings.</p>
+  <p class="page-subtitle">Farm products other farmers request most in cost quotations across the whole system — ranked by real purchase intent, not ratings.</p>
 </div>
 
 {{-- Shared catalog filter bar: search, category, season, availability, price
@@ -106,8 +108,8 @@
   :categories="$categories"
   :price-min="$priceMin"
   :price-max="$priceMax"
-  search-placeholder="Search in-demand supplies, SKU, brand..."
-  noun="in-demand supplies" />
+  search-placeholder="Search in-demand products, SKU, brand..."
+  noun="in-demand products" />
 
 <div class="product-grid" id="productGrid">
   @forelse($products as $index => $product)
@@ -135,10 +137,21 @@
       </x-slot>
 
       <x-slot name="footer">
-        <span class="quote-link">
-          Generate Quotation
-          <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </span>
+        @php
+          $quote = $quoteStates->get($product->id);
+          $quoteReason = $quote ? ($quote['reason'] ?? 'Not available for cost quotation') : 'Not available for cost quotation';
+        @endphp
+        @if($quote && $quote['quotable'])
+          <a href="{{ route('farmer.quotations.request', ['product_id' => $product->id]) }}" class="quote-link">
+            Generate Quotation
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+        @else
+          <span class="quote-link is-disabled" title="{{ $quoteReason }}">
+            Quotation unavailable
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </span>
+        @endif
       </x-slot>
     </x-product-card>
   @empty
@@ -147,10 +160,10 @@
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       </div>
       <h3>No Quotations Yet</h3>
-      <p>Products appear here once farmers include them in cost quotations. Generate a quotation from the supplies catalog to get started.</p>
+      <p>Products appear here once farmers include them in cost quotations. Generate a quotation from the product catalog to get started.</p>
       <a href="{{ route('farmer.products.browse') }}" class="btn-primary">
         <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        Browse Supplies
+        Browse Products
       </a>
     </div>
   @endforelse
@@ -162,11 +175,11 @@
   <div class="empty-icon">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
   </div>
-  <h3>No Matching Supplies</h3>
-  <p>No in-demand supplies match your current filters. Try widening the price range or clearing a filter.</p>
+  <h3>No Matching Products</h3>
+  <p>No in-demand products match your current filters. Try widening the price range or clearing a filter.</p>
   <a href="{{ route('farmer.products.browse') }}" class="btn-primary">
     <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    Browse Supplies
+    Browse Products
   </a>
 </div>
 @endsection

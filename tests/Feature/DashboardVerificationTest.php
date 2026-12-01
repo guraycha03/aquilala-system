@@ -19,7 +19,7 @@ class DashboardVerificationTest extends TestCase
             'name' => $name,
             'first_name' => $name,
             'last_name' => $name,
-            'email' => strtolower($role) . '_' . uniqid() . '@example.com',
+            'email' => strtolower($role).'_'.uniqid().'@example.com',
             'role' => $role,
             'password' => 'password123',
         ]);
@@ -46,6 +46,56 @@ class DashboardVerificationTest extends TestCase
             ->assertSee('Premium Urea')
             // The quick-actions button row was removed in favour of sub-pages.
             ->assertDontSee('New listing');
+    }
+
+    public function test_store_dashboard_separates_low_stock_from_out_of_stock(): void
+    {
+        $owner = $this->makeUser('store_owner', 'Green Valley Store');
+        Product::create([
+            'user_id' => $owner->id,
+            'sku' => 'SKU-LOW-001',
+            'name' => 'Low Stock Product',
+            'category' => 'Fertilizer',
+            'price' => 100,
+            'stock_quantity' => 1,
+            'reorder_threshold' => 5,
+            'status' => 'active',
+        ]);
+        Product::create([
+            'user_id' => $owner->id,
+            'sku' => 'SKU-OUT-001',
+            'name' => 'Out of Stock Product',
+            'category' => 'Fertilizer',
+            'price' => 100,
+            'stock_quantity' => 0,
+            'reorder_threshold' => 5,
+            'status' => 'active',
+        ]);
+        Product::create([
+            'user_id' => $owner->id,
+            'sku' => 'SKU-DISCONTINUED-001',
+            'name' => 'Discontinued Product',
+            'category' => 'Fertilizer',
+            'price' => 100,
+            'stock_quantity' => 20,
+            'reorder_threshold' => 5,
+            'status' => 'discontinued',
+        ]);
+
+        $response = $this->actingAs($owner)->get('/store/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Reorder soon')
+            ->assertSee('Restock needed')
+            ->assertSee('data-lucide="package-x"', false)
+            ->assertSee('href="'.route('store.inventory.index', ['status' => 'low']).'"', false)
+            ->assertSee('href="'.route('store.inventory.index', ['status' => 'out']).'"', false);
+        $this->assertSame(1, $response->viewData('lowStockCount'));
+        $this->assertSame(1, $response->viewData('outOfStockCount'));
+
+        $inventoryResponse = $this->actingAs($owner)->get(route('store.inventory.index', ['status' => 'out']));
+
+        $this->assertCount(1, $inventoryResponse->viewData('products'));
     }
 
     public function test_store_owner_top_performers_page_loads(): void

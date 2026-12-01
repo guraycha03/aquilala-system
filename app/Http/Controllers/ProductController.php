@@ -13,6 +13,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Services\ActivityLogger;
 use App\Services\CropLibraryService;
 use App\Services\ProductRecommendationService;
+use App\Services\QuotableProductService;
 use App\Support\ProductImageResizer;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -38,10 +39,14 @@ class ProductController extends Controller
 
         // ─── Merchant Dashboard Metrics ────────────────────────────
         $productCount = $products->count();
-        $lowStockProducts = $products->filter(fn ($p) => $p->is_low_stock)->values();
-        $lowStockCount = $lowStockProducts->count();
         $outOfStockProducts = $products->filter(fn ($p) => $p->stock_quantity <= 0 || $p->status === 'out_of_stock')->values();
         $outOfStockCount = $outOfStockProducts->count();
+        $lowStockProducts = $products->filter(
+            fn ($p) => $p->stock_quantity > 0
+                && $p->status !== 'out_of_stock'
+                && $p->stock_quantity <= $p->reorder_threshold
+        )->values();
+        $lowStockCount = $lowStockProducts->count();
 
         // ─── Quotation metrics for this store ──────────────────────
         // Quotations that use one of this store's products = demand signals
@@ -205,9 +210,10 @@ class ProductController extends Controller
     public function create()
     {
         $categories = Category::active()->parents()->with('children')->get();
+        $cropTypes = app(CropLibraryService::class)->offeredNames();
         $isEdit = false;
 
-        return view('store.storefront.create', compact('categories', 'isEdit'));
+        return view('store.storefront.create', compact('categories', 'cropTypes', 'isEdit'));
     }
 
     /**
@@ -353,6 +359,18 @@ class ProductController extends Controller
                 'recommended_season' => $validated['recommended_season'],
                 'status'             => $validated['status'],
             ]);
+
+            $cropLibrary = app(CropLibraryService::class);
+            $selectedCropTypes = collect($validated['crop_types'] ?? [])
+                ->map(fn (string $cropType) => $cropLibrary->forName($cropType)['name'] ?? null)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            $product->cropTypes()->createMany(array_map(
+                fn (string $cropType) => ['crop_type' => $cropType],
+                $selectedCropTypes
+            ));
 
             // Handle image uploads — the first one becomes the main image.
             $this->storeProductImages($product, $request->file('images', []));
@@ -809,7 +827,7 @@ class ProductController extends Controller
     /**
      * Display the specified product (farmer-facing detail page).
      */
-    public function show(Product $product)
+    public function show(Product $product, QuotableProductService $quotables)
     {
         if ($product->status !== 'active' && $product->user_id !== Auth::id()) {
             abort(404);
@@ -822,7 +840,7 @@ class ProductController extends Controller
         }
 
         $product->load([
-            'category',
+            'category.parent',
             'storeOwner',
             'fertilizerDetail',
             'registration',
@@ -830,6 +848,8 @@ class ProductController extends Controller
             'images',
             'documents',
             'mainImage',
+            'cropTypes',
+            'decisionFormulas',
         ]);
 
         $relatedProducts = Product::active()
@@ -851,7 +871,12 @@ class ProductController extends Controller
             ->orderBy('stage')
             ->get();
 
-        return view('farmer.products.show', compact('product', 'relatedProducts', 'formulas'));
+        return view('farmer.products.show', [
+            'product'        => $product,
+            'relatedProducts' => $relatedProducts,
+            'formulas'       => $formulas,
+            'quoteState'     => $quotables->contextFor($product),
+        ]);
     }
 
     /**
@@ -860,14 +885,18 @@ class ProductController extends Controller
      * purchase-intent requests, so this is a demand signal rather than
      * unverifiable ratings.
      */
-    public function topQuoted()
+    public function topQuoted(QuotableProductService $quotables)
     {
         $products = Product::active()
-            ->with(['category.parent', 'storeOwner', 'mainImage'])
+            ->with(['category.parent', 'storeOwner', 'mainImage', 'cropTypes', 'decisionFormulas'])
             ->topQuoted()
             ->get();
 
         Product::markSavedState($products, Auth::user());
+
+        $quoteStates = $products->mapWithKeys(fn (Product $product) => [
+            $product->id => $quotables->contextFor($product),
+        ]);
 
         $totalQuoted = $products->count();
 
@@ -893,7 +922,7 @@ class ProductController extends Controller
             'priceMax' => round((float) ($products->max('price') ?? 0), 2),
         ];
 
-        return view('farmer.products.top-quoted', compact('products', 'totalQuoted') + $facets);
+        return view('farmer.products.top-quoted', compact('products', 'totalQuoted', 'quoteStates') + $facets);
     }
 
     /**

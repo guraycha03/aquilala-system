@@ -12,7 +12,6 @@ use App\Models\Quotation;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\HarvestInsightService;
-use App\Services\UserInvitationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -27,63 +26,35 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        // Login method toggle: users may sign in with email OR phone number
-        $method = $request->input('login_method') === 'phone' ? 'phone' : 'email';
-        $errorKey = $method === 'phone' ? 'phone' : 'email';
+        // Sign-in is email-only. Phone numbers are not used for login or OTP.
+        // Real-world secure: use dynamic validation toggles based on environment
+        $emailRule = app()->environment('production') ? 'email:rfc,dns,spoof' : 'email:rfc';
+        $validated = $request->validate([
+            'email' => [
+                'required',
+                'string',
+                'max:254',
+                $emailRule,
+            ],
+            'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Enter a valid email address.',
+            'password.required' => 'Please enter your password.',
+        ]);
 
-        if ($method === 'phone') {
-            $validated = $request->validate([
-                'phone' => ['required', 'string', 'max:25'],
-                'password' => ['required', 'string'],
-            ], [
-                'phone.required' => 'Please enter your mobile number.',
-                'phone.max' => 'Mobile number is too long.',
-                'password.required' => 'Please enter your password.',
-            ]);
-
-            // Accepts +639XXXXXXXXX, 09XXXXXXXXX, 9XXXXXXXXX etc.
-            $phone = UserInvitationService::normalizePhone($validated['phone']);
-
-            if ($phone === null) {
-                return back()->withErrors([
-                    'phone' => 'Enter a valid Philippine mobile number — the 9 digits after +639.',
-                ])->withInput($request->except('password'));
-            }
-
-            $credentials = [
-                'phone' => $phone,
-                'password' => $validated['password'],
-            ];
-        } else {
-            // Real-world secure: use dynamic validation toggles based on environment
-            $emailRule = app()->environment('production') ? 'email:rfc,dns,spoof' : 'email:rfc';
-            $validated = $request->validate([
-                'email' => [
-                    'required',
-                    'string',
-                    'max:254',
-                    $emailRule,
-                ],
-                'password' => ['required', 'string'],
-            ], [
-                'email.required' => 'Please enter your email address.',
-                'email.email' => 'Enter a valid email address.',
-                'password.required' => 'Please enter your password.',
-            ]);
-
-            $credentials = [
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-            ];
-        }
+        $credentials = [
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+        ];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            $this->logFailedLogin($method, $credentials);
+            $this->logFailedLogin($credentials);
 
             return back()->withErrors([
                 // Deliberately anonymous: the login page never reveals whether
-                // an email/phone is registered or whether the password is wrong.
-                $errorKey => 'The provided credentials are incorrect.',
+                // an email is registered or whether the password is wrong.
+                'email' => 'The provided credentials are incorrect.',
             ])->withInput($request->except('password'));
         }
 
@@ -103,9 +74,7 @@ class AuthController extends Controller
             // Guide genuinely pending users onward without leaking account
             // existence to anyone probing random addresses.
             if ($isPending && $user->role !== 'admin') {
-                if ($method === 'email') {
-                    $request->session()->put('activation_email', strtolower(trim($validated['email'])));
-                }
+                $request->session()->put('activation_email', strtolower(trim($validated['email'])));
 
                 return redirect()->route('account.activation.index')->with(
                     'info',
@@ -121,11 +90,11 @@ class AuthController extends Controller
             }
 
             return back()->withErrors([
-                $errorKey => 'The provided credentials are incorrect.',
+                'email' => 'The provided credentials are incorrect.',
             ])->withInput($request->except('password'));
         }
 
-        ActivityLogger::userLoggedIn($user, $method === 'phone' ? 'phone number' : 'email');
+        ActivityLogger::userLoggedIn($user, 'email');
 
         return redirect()->route('dashboard.redirect', ['role' => $user->role]);
     }
@@ -152,18 +121,12 @@ class AuthController extends Controller
      * activity table requires a real user_id, and an unknown identifier tells
      * the association nothing it can act on.
      */
-    private function logFailedLogin(string $method, array $credentials): void
+    private function logFailedLogin(array $credentials): void
     {
-        if ($method === 'phone') {
-            $user = User::where('phone', $credentials['phone'] ?? '')->first();
-            $via = 'phone number';
-        } else {
-            $user = User::where('email', strtolower(trim($credentials['email'] ?? '')))->first();
-            $via = 'email';
-        }
+        $user = User::where('email', strtolower(trim($credentials['email'] ?? '')))->first();
 
         if ($user) {
-            ActivityLogger::userLoginFailed($user, $via);
+            ActivityLogger::userLoginFailed($user, 'email');
         }
     }
 

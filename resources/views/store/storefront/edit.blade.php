@@ -620,15 +620,12 @@
 
                         <div class="form-group col-12">
                             <label for="crop_types">Recommended Crop Types</label>
-                            <select class="form-control" id="crop_types" name="crop_types[]" multiple size="6">
-                                @php($selectedCropTypes = old('crop_types', $product->cropTypes->pluck('crop_type')->all()))
-                                @foreach($cropTypes as $cropType)
-                                    <option value="{{ $cropType }}" {{ in_array($cropType, $selectedCropTypes, true) ? 'selected' : '' }}>
-                                        {{ $cropType }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <span class="hint">Hold Ctrl (Windows) or Command (Mac) to select multiple crops. Products selected here can be recommended in farmer cost quotations for these crops.</span>
+                            <x-crop-type-multiselect
+                                :crop-types="$cropTypes"
+                                :selected-crops="old('crop_types', $product->cropTypes->pluck('crop_type')->all())"
+                                id="crop_types"
+                            />
+                            <span class="hint">Checked crops can use this product in cost quotations. Open the list to check or uncheck crops.</span>
                         </div>
 
                         <div class="form-group col-12">

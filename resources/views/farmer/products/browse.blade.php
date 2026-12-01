@@ -1,6 +1,6 @@
 ﻿@extends('layouts.sidebar')
 
-@section('title', 'Browse Supplies')
+@section('title', 'Browse Products')
 
 @section('content')
 <style>
@@ -106,7 +106,7 @@
 <x-breadcrumb :items="[['label' => 'Browse Products']]"/>
 
 <div class="page-header">
-  <h1 class="page-title">Browse Supplies</h1>
+  <h1 class="page-title">Browse Products</h1>
   <p class="page-subtitle">Find high-quality seeds, fertilizers, and equipment from verified local stores.</p>
 </div>
 
@@ -120,10 +120,10 @@
   :categories="$categories"
   :price-min="$priceMin"
   :price-max="$priceMax"
-  search-placeholder="Search supplies, SKU, brand..."
-  noun="supplies" />
+  search-placeholder="Search products, SKU, brand..."
+  noun="products" />
 
-<!-- Supplies Grid -->
+<!-- Products Grid -->
 <div class="product-grid" id="productGrid">
   @forelse($products as $product)
     <x-product-card :product="$product" href="{{ route('farmer.products.show', $product->id) }}" />
@@ -132,8 +132,8 @@
       <div class="empty-icon">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </div>
-      <h3 style="font-size: 17px; font-weight: 700; color: #1e2922; margin-bottom: 6px;">No Supplies Found</h3>
-      <p style="font-size: 14px; color: #64748b; max-width: 420px; margin: 0 auto;">There are no supplies in the catalog yet. Check back later.</p>
+      <h3 style="font-size: 17px; font-weight: 700; color: #1e2922; margin-bottom: 6px;">No Products Found</h3>
+      <p style="font-size: 14px; color: #64748b; max-width: 420px; margin: 0 auto;">There are no products in the catalog yet. Check back later.</p>
     </div>
   @endforelse
 </div>
@@ -144,8 +144,8 @@
   <div class="empty-icon">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
   </div>
-  <h3 style="font-size: 17px; font-weight: 700; color: #1e2922; margin-bottom: 6px;">No Matching Supplies</h3>
-  <p style="font-size: 14px; color: #64748b; max-width: 420px; margin: 0 auto 18px;">No supplies match your current filters. Try widening the price range or clearing a filter.</p>
+  <h3 style="font-size: 17px; font-weight: 700; color: #1e2922; margin-bottom: 6px;">No Matching Products</h3>
+  <p style="font-size: 14px; color: #64748b; max-width: 420px; margin: 0 auto 18px;">No products match your current filters. Try widening the price range or clearing a filter.</p>
   <button type="button" class="see-more-btn" data-cf-reset style="display: inline-flex;">Clear all filters</button>
 </div>
 @endsection
