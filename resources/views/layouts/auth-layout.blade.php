@@ -13,7 +13,7 @@
              @section('description', '…')    meta description
              @section('keywords', '…')       meta keywords
              @section('robots', 'index, follow')          login does this
-             @section('canonical', url('/'))              login does this
+             @section('canonical', url()->current())      login does this (self-referencing)
          ──────────────────────────────────────────────────────────────── --}}
     @php
         $siteName = 'Aquilala Irrigators Association Inc.';

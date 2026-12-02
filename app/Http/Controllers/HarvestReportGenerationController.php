@@ -298,10 +298,8 @@ class HarvestReportGenerationController extends Controller
             'scope' => $this->scopeLabel($generatedHarvestReport->filters ?? []),
         ])
             ->setPaper('a4', 'portrait')
-            ->setOptions([
-                'defaultFont' => 'DejaVu Sans',
-                'isRemoteEnabled' => false,
-            ])
+            ->setOption('defaultFont', 'DejaVu Sans')
+            ->setOption('isRemoteEnabled', false)
             ->download($filename);
     }
 

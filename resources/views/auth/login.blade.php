@@ -7,7 +7,12 @@
 @section('description', 'Official member portal of the Aquilala Irrigators Association Inc. (Aqui lala) — sign in for crop, harvest, quotation and farm services in Barangay Aquino, Bulan, Sorsogon.')
 @section('keywords', 'Aquilala, Aqui lala, Aquilala Irrigators, Aquilala Irrigators Association, Aquilala Bulan, Aquilala Sorsogon, Bulan Sorsogon farming services, irrigation association Philippines, Barangay Aquino Bulan Sorsogon, farmer member portal')
 @section('robots', 'index, follow')
-@section('canonical', url('/'))
+{{-- Self-referencing canonical. This same view is served at BOTH / and /login;
+     pointing /login back at / made Lighthouse flag it as "canonical points to
+     the domain's root URL, instead of an equivalent page of content". On the
+     root URL url()->current() and url('/') both resolve through to('/'), so
+     the landing page's canonical and og:url are byte-identical to before. --}}
+@section('canonical', url()->current())
 
 @section('form-content')
     @push('styles')
