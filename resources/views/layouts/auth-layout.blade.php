@@ -292,6 +292,14 @@
             overflow: hidden;
             padding: 48px;
             color: #ffffff;
+            /* Explicit dark base colour. Without it the welcome copy inherits
+               .auth-container's #ffffff and axe/Lighthouse cannot resolve the
+               gradient slides behind it, so it fails 4 color-contrast checks
+               (white/#e2ebe5 text measured against white). The slides are
+               absolutely positioned and cover this completely, so the colour
+               only shows if the photos fail to load -- where a dark backing
+               keeps the text readable instead of invisible. */
+            background-color: #2b4430;
             flex-direction: column;
             justify-content: center;
         }
@@ -388,7 +396,7 @@
         @unless(isset($hideVisualPane) && $hideVisualPane)
         @php
             $loginSlides = [
-                'images/login-images/login-img-1.png',
+                'images/login-images/login-img-1.jpg',
                 'images/login-images/login-img-2.jpg',
                 'images/login-images/login-img-3.jpg',
                 'images/login-images/login-img-4.jpg',

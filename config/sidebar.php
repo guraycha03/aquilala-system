@@ -113,13 +113,13 @@ return [
         'sage' => [
             'name' => 'Dashboard Sage',
             'desc' => 'Light green from the dashboard panel',
-            'chip' => ['bg' => '#DFE9D9', 'fg' => '#6a8d18'],
+            'chip' => ['bg' => '#DFE9D9', 'fg' => '#516c12'],
             'colors' => [
                 'bg'                => '#DFE9D9',
                 'deep'              => '#D6E2D0',
                 'fg'                => '#344B38',
                 'nav'               => '#526653',
-                'muted'             => '#647263',
+                'muted'             => '#586457',
                 'nav_hover'         => '#344B38',
                 'hover_bg'          => 'rgba(52, 75, 56, 0.08)',
                 'hover_strong'      => 'rgba(52, 75, 56, 0.14)',
@@ -129,7 +129,7 @@ return [
                 'search_focus'      => '#B9CFB8',
                 // Lime/chartreuse "lala" — dark enough to stay legible on the
                 // light sage background while still reading yellowish-green.
-                'brand_accent'      => '#6a8d18',
+                'brand_accent'      => '#516c12',
                 'avatar_bg'         => 'rgba(255, 255, 255, 0.8)',
                 'avatar_fg'         => '#47654E',
                 'border'            => 'rgba(52, 75, 56, 0.18)',
@@ -141,7 +141,7 @@ return [
                 'card_shadow'       => 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
                 'badge_bg'          => 'rgba(52, 75, 56, 0.12)',
                 'logout_bg'         => 'rgba(220, 38, 38, 0.10)',
-                'logout_fg'         => '#b91c1c',
+                'logout_fg'         => '#ad1a1a',
                 'logout_border'     => 'rgba(220, 38, 38, 0.25)',
                 'logout_hover_bg'   => '#ef4444',
                 'logout_hover_fg'   => '#ffffff',
