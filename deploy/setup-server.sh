@@ -146,6 +146,13 @@ server {
         deny all;
     }
 
+    # Service worker updates must not wait for the long-lived static cache.
+    location = /sw.js {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        expires off;
+        access_log off;
+    }
+
     location ~* \.(jpg|jpeg|png|gif|webp|ico|svg|css|js|woff2?)\$ {
         expires 7d;
         access_log off;
