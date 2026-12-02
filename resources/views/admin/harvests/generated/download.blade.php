@@ -29,16 +29,24 @@
     vertical-align: top;
   }
   .pdf-report .rp-chart-grid { display: block; }
-  .pdf-report .rp-chart-card { display: block; width: 100%; margin-bottom: 12px; }
-  .pdf-report .rp-hbar-row { display: table; width: 100%; table-layout: fixed; }
-  .pdf-report .rp-hbar-label { display: table-cell; width: 25%; }
-  .pdf-report .rp-hbar-track { display: table-cell; width: 50%; }
-  .pdf-report .rp-hbar-value { display: table-cell; width: 25%; }
-  .pdf-report .rp-attestation { display: table; width: 100%; }
-  .pdf-report .rp-attestation > div { display: table-cell; width: 50%; }
+  .pdf-report .rp-chart-card {
+    display: block; width: 100%; margin-bottom: 12px;
+    break-inside: auto; page-break-inside: auto;
+  }
+  .pdf-report .rp-hbar-row { display: block; width: 100%; }
+  .pdf-report .rp-hbar-label,
+  .pdf-report .rp-hbar-track,
+  .pdf-report .rp-hbar-value { display: inline-block; vertical-align: middle; }
+  .pdf-report .rp-hbar-label { width: 23%; }
+  .pdf-report .rp-hbar-track { width: 46%; }
+  .pdf-report .rp-hbar-value { width: 28%; }
+  .pdf-report .rp-attestation { display: block; width: 100%; }
+  .pdf-report .rp-attestation > div { display: inline-block; width: 49%; vertical-align: top; }
   .pdf-report .rp-running-head { display: table; width: 100%; }
   .pdf-report .rp-running-head strong,
   .pdf-report .rp-running-head span { display: table-cell; width: 50%; }
+  .pdf-report .rp-legend { display: block; text-align: center; }
+  .pdf-report .rp-legend span { display: inline-block; }
 </style>
 </head>
 <body class="pdf-report">

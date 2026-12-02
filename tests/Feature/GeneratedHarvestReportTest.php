@@ -561,6 +561,7 @@ class GeneratedHarvestReportTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf);
         $this->assertStringContainsString('-tl.pdf', (string) $download->headers->get('Content-Disposition'));
         $this->assertGreaterThan(1000, strlen($pdf));
+        $this->assertSame(3, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
     }
 
     public function test_report_language_choice_is_saved_and_used_for_download(): void
