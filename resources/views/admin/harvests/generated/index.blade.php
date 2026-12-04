@@ -4,6 +4,7 @@
 
 @section('content')
 @include('admin.harvests.generated.partials.styles')
+@include('admin.harvests.generated.partials.ai-insight-renderer')
 
 <div class="ahr-page">
   <main class="ahr-main">

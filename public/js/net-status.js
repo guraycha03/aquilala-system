@@ -124,9 +124,9 @@
 
         if (mode === 'offline') {
             text.textContent = 'No internet connection';
-            hint.textContent = 'Reconnecting as soon as you are back â€” everything already open is still here.';
+            hint.textContent = 'Reconnecting when you are back - everything already open is still here.';
         } else if (mode === 'down') {
-            text.textContent = 'Connection lost â€” reconnectingâ€¦';
+            text.textContent = 'Connection lost - reconnecting...';
             hint.textContent = 'Attempt ' + attempts;
         } else if (mode === 'back') {
             text.textContent = 'Back online';

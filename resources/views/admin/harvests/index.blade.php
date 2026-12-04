@@ -123,8 +123,9 @@
     .hp-header-actions .btn-nav { flex-basis: 100%; }
   }
 
-  .hp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
-  .hp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .hp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; min-width: 0; }
+  .hp-grid--full { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .hp-card { min-width: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
   .hp-card-head { padding: 18px 20px; border-bottom: 1px solid #eef1f4; }
   .hp-card-title { font-size: 15px; font-weight: 700; color: #1a2b1e; margin: 0; }
   .hp-card-sub { font-size: 12.5px; color: #879a8c; margin: 3px 0 0 0; }
@@ -133,6 +134,20 @@
   .hp-card-head-split { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 
   .hp-section-title { font-size: 13px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .04em; margin: 26px 0 12px; }
+
+  @media (max-width: 640px) {
+    .ahr-crop-row { flex-wrap: wrap; }
+    .ahr-crop-row-head {
+      flex: 1 1 calc(55% - 6px);
+      flex-wrap: wrap;
+      min-width: 0 !important;
+    }
+    .ahr-crop-row-meta {
+      flex: 1 1 calc(45% - 6px);
+      min-width: 0 !important;
+    }
+    .ahr-share-track { flex-basis: 100%; order: 3; }
+  }
 </style>
 
 <div class="header-panel" style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
@@ -177,7 +192,7 @@
 </div>
 
 <!-- Analytics cards -->
-<div class="hp-grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));">
+<div class="hp-grid hp-grid--full">
 
   {{-- ── Harvest Reports (full-association chart with period filter) ── --}}
   <div class="hp-card" style="grid-column:1 / -1;">

@@ -20,6 +20,11 @@
   <symbol id="ahr-i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
   <symbol id="ahr-i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></symbol>
   <symbol id="ahr-i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9zM5 15l.7 1.6L7.3 17.3l-1.6.7L5 19.6l-.7-1.6-1.6-.7 1.6-.7z"/></symbol>
+  <symbol id="ahr-i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="ahr-i-sprout" viewBox="0 0 24 24"><path d="M12 21v-8M12 13c0-3 2-5 5-5 0 3-2 5-5 5zM12 13c0-3-2-5-5-5 0 3 2 5 5 5z"/></symbol>
+  <symbol id="ahr-i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 10v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/></symbol>
+  <symbol id="ahr-i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="ahr-i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></symbol>
 </svg>
 
 <style>
@@ -160,7 +165,10 @@
   }
   .ahr-crop-chip:hover { border-color: var(--ahr-line-sage); background: var(--ahr-surface-soft); color: var(--ahr-primary); transform: translateY(-1px); }
   .ahr-crop-chip.active { border-color: var(--ahr-line-sage); background: var(--ahr-primary-soft); color: var(--ahr-primary-text); box-shadow: 0 0 0 3px var(--ahr-ring); }
-  .ahr-crop-meta { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
+  {{-- opacity:.75 composited the muted colour down to #859289 on white = 3.25:1
+       (15 elements, WCAG AA needs 4.5:1). The base --ahr-muted is already 5.5:1,
+       so the opacity was the only thing failing it. --}}
+  .ahr-crop-meta { font-weight: 500; font-variant-numeric: tabular-nums; }
   .ahr-scope-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--ahr-line); }
   .ahr-live-scope { font-size: 11.5px; color: var(--ahr-muted); font-variant-numeric: tabular-nums; }
   .ahr-live-scope strong { color: var(--ahr-ink); }
@@ -407,6 +415,7 @@
   }
   .ahr-ai-eyebrow { margin: 0 0 4px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ahr-primary); }
   .ahr-ai-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ahr-ink); }
+  .ahr-ai-head-sub { margin: 5px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--ahr-muted); }
   .ahr-ai-close {
     width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid var(--ahr-line-sage);
     border-radius: 8px; background: var(--ahr-surface-soft); color: var(--ahr-muted);
@@ -415,8 +424,64 @@
   .ahr-ai-close:hover { background: var(--ahr-surface-sunken); color: var(--ahr-ink); }
   .ahr-ai-body { flex: 1; overflow-y: auto; padding: 20px 22px 24px; }
   .ahr-ai-text { margin: 0; font-size: 13px; line-height: 1.75; color: var(--ahr-ink); white-space: pre-line; }
+  .ahr-ai-intro { margin: 0; }
+  .ahr-ai-kicker { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ahr-primary); }
+  .ahr-ai-headline { margin: 5px 0 8px; font-size: 20px; line-height: 1.3; letter-spacing: -.01em; font-weight: 800; color: var(--ahr-ink); }
+  .ahr-ai-summary { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ahr-muted); }
+  .ahr-ai-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 18px 0 20px; }
+  .ahr-ai-stat { min-width: 0; padding: 12px 12px 11px; border: 1px solid var(--ahr-line); border-radius: 12px; background: var(--ahr-surface-soft); }
+  .ahr-ai-stat-top { display: flex; align-items: center; gap: 7px; }
+  .ahr-ai-stat-icon { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; border: 1px solid var(--ahr-line-sage); border-radius: 7px; background: var(--ahr-surface); color: var(--ahr-primary); }
+  .ahr-ai-stat-icon svg { width: 13px; height: 13px; }
+  .ahr-ai-stat-label { font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; color: var(--ahr-muted); }
+  .ahr-ai-stat-value { margin-top: 7px; font-size: 17px; line-height: 1.2; font-weight: 800; color: var(--ahr-primary-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ahr-ai-stat-hint { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: var(--ahr-muted); }
+  .ahr-ai-sections { display: flex; flex-direction: column; gap: 10px; }
+  .ahr-ai-section { padding: 14px; border: 1px solid var(--ahr-line); border-radius: 14px; background: var(--ahr-surface); }
+  .ahr-ai-section-head { display: flex; align-items: flex-start; gap: 10px; }
+  .ahr-ai-section-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; background: var(--ahr-primary-soft); color: var(--ahr-primary); }
+  .ahr-ai-section-icon svg { width: 17px; height: 17px; }
+  .ahr-ai-section-heading { min-width: 0; flex: 1; }
+  .ahr-ai-section-title { margin: 0; font-size: 13.5px; line-height: 1.3; font-weight: 800; color: var(--ahr-ink); }
+  .ahr-ai-section-highlight { display: inline-flex; align-items: center; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--ahr-line-sage); border-radius: 999px; background: var(--ahr-surface-soft); color: var(--ahr-primary-text); font-size: 10.5px; font-weight: 800; line-height: 1.4; }
+  .ahr-ai-section-text { margin: 9px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--ahr-ink); }
+  .ahr-ai-section[data-tone="gold"] .ahr-ai-section-icon { background: #fbf4e2; color: #8a641f; }
+  .ahr-ai-section[data-tone="blue"] .ahr-ai-section-icon { background: #eaf3f8; color: #3d708e; }
+  .ahr-ai-section[data-tone="green"] .ahr-ai-section-icon { background: #edf6ee; color: #477a51; }
+  .ahr-ai-section[data-tone="amber"] .ahr-ai-section-icon { background: #fbf0e2; color: #936327; }
+  html[data-theme="dark"] .ahr-ai-section[data-tone="gold"] .ahr-ai-section-icon { background: #3a2f18; color: #f0c36a; }
+  html[data-theme="dark"] .ahr-ai-section[data-tone="blue"] .ahr-ai-section-icon { background: #17303b; color: #8fd3ed; }
+  html[data-theme="dark"] .ahr-ai-section[data-tone="green"] .ahr-ai-section-icon { background: #1d3527; color: #8fd6a3; }
+  html[data-theme="dark"] .ahr-ai-section[data-tone="amber"] .ahr-ai-section-icon { background: #3a2f1a; color: #f3c67a; }
+  .ahr-ai-bars { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--ahr-line); }
+  .ahr-ai-bar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 10.5px; line-height: 1.3; }
+  .ahr-ai-bar-label { font-weight: 700; color: var(--ahr-ink); }
+  .ahr-ai-bar-value { color: var(--ahr-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ahr-ai-bar-track { height: 7px; margin-top: 4px; border-radius: 999px; background: var(--ahr-surface-sunken); overflow: hidden; }
+  .ahr-ai-bar-fill { height: 100%; min-width: 2px; border-radius: inherit; background: var(--ahr-primary); }
+  .ahr-ai-bar-fill[data-bar-tone="dry"] { background: #b08a4a; }
+  .ahr-ai-bar-fill[data-bar-tone="wet"] { background: #5b8fa8; }
+  .ahr-ai-bar-fill[data-bar-tone="crop"] { background: var(--ahr-primary); }
+  html[data-theme="dark"] .ahr-ai-bar-fill[data-bar-tone="dry"] { background: #d4b276; }
+  html[data-theme="dark"] .ahr-ai-bar-fill[data-bar-tone="wet"] { background: #7fb8d1; }
+  .ahr-ai-remember { margin-top: 18px; padding: 14px; border: 1px solid var(--ahr-line-sage); border-radius: 14px; background: var(--ahr-primary-soft); }
+  .ahr-ai-remember-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ahr-primary-text); }
+  .ahr-ai-remember-head svg { width: 14px; height: 14px; }
+  .ahr-ai-remember ul { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .ahr-ai-remember li { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--ahr-ink); }
+  .ahr-ai-remember li svg { width: 13px; height: 13px; margin-top: 2px; flex: 0 0 13px; color: var(--ahr-primary); }
+  .ahr-ai-question { display: flex; align-items: flex-start; gap: 9px; margin-top: 11px; padding: 12px 13px; border: 1px dashed var(--ahr-line-sage-strong); border-radius: 12px; background: var(--ahr-surface); font-size: 12px; line-height: 1.55; color: var(--ahr-primary-text); }
+  .ahr-ai-question svg { width: 15px; height: 15px; margin-top: 1px; flex: 0 0 15px; color: var(--ahr-primary); }
+  .ahr-ai-glossary { margin: 12px 0 0; font-size: 10px; line-height: 1.55; color: var(--ahr-muted); }
   .ahr-ai-loading { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ahr-muted); }
   .ahr-ai-loading .ahr-generating-spinner { width: 22px; height: 22px; border-width: 3px; }
+  .ahr-ai-loading-copy { font-size: 12px; line-height: 1.5; color: var(--ahr-muted); }
+  .ahr-ai-skeleton { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+  .ahr-ai-skeleton span { display: block; height: 12px; border-radius: 999px; background: var(--ahr-surface-sunken); animation: ahr-ai-pulse 1.1s ease-in-out infinite; }
+  .ahr-ai-skeleton span:nth-child(1) { width: 88%; }
+  .ahr-ai-skeleton span:nth-child(2) { width: 70%; }
+  .ahr-ai-skeleton span:nth-child(3) { width: 94%; }
+  @keyframes ahr-ai-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   .ahr-ai-meta {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--ahr-line);
@@ -428,6 +493,7 @@
   }
   .ahr-ai-note { margin: 12px 0 0; font-size: 11px; line-height: 1.6; color: var(--ahr-muted); }
   .ahr-ai-error { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #fff8ed; border: 1px solid #f0d8ae; font-size: 11.5px; color: #84602b; }
+  html[data-theme="dark"] .ahr-ai-error { background: #3a2f1a; border-color: #5c4a28; color: #f3c67a; }
   @media (max-width: 768px) {
     .ahr-ai-fab { right: 14px; bottom: 14px; }
     /* Full-screen sub-page, meeting the bottom edge of the system header. */

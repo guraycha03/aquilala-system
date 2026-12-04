@@ -14,11 +14,12 @@
     AI Insight
   </button>
 
-  <aside class="ahr-ai-panel" id="ahr-ai-insight-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ahr-ai-insight-title">
+  <aside class="ahr-ai-panel" id="ahr-ai-insight-panel" role="dialog" aria-modal="true" aria-hidden="true" inert aria-labelledby="ahr-ai-insight-title">
     <div class="ahr-ai-head">
       <div>
-        <p class="ahr-ai-eyebrow">Plain-language guide</p>
+        <p class="ahr-ai-eyebrow">Simple guide</p>
         <h2 id="ahr-ai-insight-title">AI Insight</h2>
+        <p class="ahr-ai-head-sub">A plain-language look at this harvest report.</p>
       </div>
       <button type="button" class="ahr-ai-close" id="ahr-ai-insight-close" aria-label="Close AI insight">&times;</button>
     </div>
@@ -48,37 +49,12 @@
   var lastResult = null;
 
   function render(payload) {
-    body.innerHTML = '';
-
-    String(payload.text || '')
-      .split(/\r?\n/)
-      .map(function (line) { return line.trim(); })
-      .filter(function (line) { return line !== ''; })
-      .forEach(function (line) {
-        var paragraph = document.createElement('p');
-        paragraph.className = 'ahr-ai-text';
-        paragraph.textContent = line.replace(/^- /, '');
-        body.appendChild(paragraph);
-      });
-
-    var meta = document.createElement('div');
-    meta.className = 'ahr-ai-meta';
-    var pill = document.createElement('span');
-    pill.className = 'ahr-ai-pill';
-    pill.textContent = payload.source_label || 'Report-based explanation';
-    meta.appendChild(pill);
-    if (payload.model) {
-      var model = document.createElement('span');
-      model.className = 'ahr-ai-pill';
-      model.textContent = payload.model;
-      meta.appendChild(model);
+    if (window.AhrAiInsight) {
+      window.AhrAiInsight.render(body, payload);
+      return;
     }
-    body.appendChild(meta);
 
-    var note = document.createElement('p');
-    note.className = 'ahr-ai-note';
-    note.textContent = 'This guide uses only harvest records in the current selection. The generated report remains the official record.';
-    body.appendChild(note);
+    body.textContent = payload.text || 'The guide is unavailable for this preview.';
   }
 
   function csrfToken() {
@@ -98,7 +74,11 @@
     }
 
     busy = true;
-    body.innerHTML = '<div class="ahr-ai-loading"><span class="ahr-generating-spinner"></span><span>Preparing explanation…</span></div>';
+    if (window.AhrAiInsight) {
+      window.AhrAiInsight.loading(body, 'Preparing a simple guide…');
+    } else {
+      body.textContent = 'Preparing a simple guide…';
+    }
 
     fetch(config.url, {
       method: 'POST',
@@ -128,6 +108,10 @@
   function setOpen(state) {
     panel.classList.toggle('open', state);
     panel.setAttribute('aria-hidden', state ? 'false' : 'true');
+    // aria-hidden alone leaves the close button inside the tab order; inert
+    // takes the whole closed subtree out of the focus order (axe rule
+    // aria-hidden-focus). Must be cleared before any focus() into the panel.
+    panel.toggleAttribute('inert', !state);
     open.setAttribute('aria-expanded', state ? 'true' : 'false');
     if (state) requestInsight();
   }

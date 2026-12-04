@@ -57,11 +57,12 @@
           AI Insight
         </button>
 
-        <aside class="ahr-ai-panel" id="ahr-ai-insight-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ahr-ai-insight-title">
+        <aside class="ahr-ai-panel" id="ahr-ai-insight-panel" role="dialog" aria-modal="true" aria-hidden="true" inert aria-labelledby="ahr-ai-insight-title">
           <div class="ahr-ai-head">
             <div>
-              <p class="ahr-ai-eyebrow">Plain-language guide</p>
+              <p class="ahr-ai-eyebrow">Simple guide</p>
               <h2 id="ahr-ai-insight-title">AI Insight</h2>
+              <p class="ahr-ai-head-sub">A plain-language look at this harvest report.</p>
             </div>
             <button type="button" class="ahr-ai-close" id="ahr-ai-insight-close" aria-label="Close AI insight">&times;</button>
           </div>
@@ -219,48 +220,22 @@
     }
 
     function renderInsight(data) {
-      aiBody.innerHTML = '';
-
-      String(data.text || '')
-        .split(/\r?\n/)
-        .map(function (line) { return line.trim(); })
-        .filter(function (line) { return line !== ''; })
-        .forEach(function (line) {
-          var text = document.createElement('p');
-          text.className = 'ahr-ai-text';
-          text.textContent = line.replace(/^- /, '');
-          aiBody.appendChild(text);
-        });
-
-      var meta = document.createElement('div');
-      meta.className = 'ahr-ai-meta';
-
-      var source = document.createElement('span');
-      source.className = 'ahr-ai-pill';
-      source.textContent = data.source_label || 'Explanation';
-      meta.appendChild(source);
-
-      if (data.model) {
-        var model = document.createElement('span');
-        model.className = 'ahr-ai-pill';
-        model.textContent = data.model;
-        meta.appendChild(model);
+      if (window.AhrAiInsight) {
+        window.AhrAiInsight.render(aiBody, data);
+        return;
       }
 
-      aiBody.appendChild(meta);
-
-      var note = document.createElement('p');
-      note.className = 'ahr-ai-note';
-      note.textContent = data.source === 'ai'
-        ? 'This guide uses only the figures saved in this report. The report paper remains the official record.'
-        : 'This guide is prepared from the saved figures. The report paper remains the official record.';
-      aiBody.appendChild(note);
+      aiBody.textContent = data.text || 'The guide is unavailable right now.';
     }
 
     function requestInsight(lang) {
       if (!aiOpen || aiBusy) return;
       aiBusy = true;
-      aiBody.innerHTML = '<div class="ahr-ai-loading"><span class="ahr-generating-spinner"></span><span>Preparing explanation…</span></div>';
+      if (window.AhrAiInsight) {
+        window.AhrAiInsight.loading(aiBody, 'Preparing a simple guide…');
+      } else {
+        aiBody.textContent = 'Preparing a simple guide…';
+      }
 
       fetch(host.getAttribute('data-insight-url'), {
         method: 'POST',
@@ -280,7 +255,11 @@
           renderInsight(data);
         })
         .catch(function () {
-          aiBody.innerHTML = '<p class="ahr-ai-error">The explanation could not be loaded right now. The saved report and its official figures remain available.</p>';
+          if (window.AhrAiInsight) {
+            window.AhrAiInsight.error(aiBody, 'The guide could not be loaded right now. The saved report and its official figures are still available.');
+          } else {
+            aiBody.textContent = 'The guide could not be loaded right now. The saved report and its official figures are still available.';
+          }
         })
         .finally(function () { aiBusy = false; });
     }
@@ -290,6 +269,9 @@
       syncAiHeaderOffset();
       aiPanel.classList.add('open');
       aiPanel.setAttribute('aria-hidden', 'false');
+      // inert must be cleared before aiClose.focus(), or the focus call is
+      // swallowed by the still-inert subtree (axe rule aria-hidden-focus).
+      aiPanel.toggleAttribute('inert', false);
       aiOpen.setAttribute('aria-expanded', 'true');
       if (window.innerWidth <= 768) document.body.style.overflow = 'hidden';
       aiClose.focus();
@@ -300,6 +282,7 @@
       if (!aiPanel) return;
       aiPanel.classList.remove('open');
       aiPanel.setAttribute('aria-hidden', 'true');
+      aiPanel.toggleAttribute('inert', true);
       aiOpen.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
       aiOpen.focus();

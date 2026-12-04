@@ -701,15 +701,28 @@ class GeneratedHarvestReportTest extends TestCase
             ->json();
 
         $this->assertSame('fallback', $payload['source']);
-        $this->assertSame('Report-based explanation', $payload['source_label']);
+        $this->assertSame('Guide from saved figures', $payload['source_label']);
         $this->assertSame('en', $payload['language']);
-        $this->assertStringContainsString('Report scope', $payload['text']);
-        $this->assertStringContainsString('Why this result', $payload['text']);
+        $this->assertArrayHasKey('content', $payload);
+        $this->assertStringContainsString('9.50 MT', $payload['headline']);
+        $this->assertStringContainsString('2 harvest records', $payload['summary']);
+        $this->assertCount(4, $payload['stats']);
+        $this->assertSame('9.50 MT', $payload['stats'][0]['value']);
+        $this->assertSame('₱2,842.11', $payload['stats'][3]['value']);
+        $this->assertCount(4, $payload['sections']);
+        $this->assertSame('Best year', $payload['sections'][0]['title']);
+        $this->assertStringContainsString('Rice', $payload['sections'][2]['text']);
+        $this->assertCount(2, $payload['charts']);
+        $this->assertSame('season', $payload['charts'][0]['key']);
+        $this->assertCount(3, $payload['takeaways']);
+        $this->assertStringContainsString('Ask your officer', $payload['question']);
         $this->assertStringContainsString('9.50 MT', $payload['text']);
         $this->assertStringContainsString('Rice', $payload['text']);
-        $this->assertStringContainsString('Year covered', $payload['text']);
-        $this->assertStringContainsString('Season with more harvest', $payload['text']);
-        $this->assertStringContainsString('How the land performed', $payload['text']);
+        $this->assertStringContainsString('Best year', $payload['text']);
+        $this->assertStringContainsString('Wet vs dry season', $payload['text']);
+        $this->assertStringContainsString('Top crops', $payload['text']);
+        $this->assertStringContainsString('Land and cost', $payload['text']);
+        $this->assertStringContainsString('MT = metric ton', $payload['glossary']);
         $this->assertFalse($payload['cached']);
 
         $cached = $this->actingAs($this->admin)
@@ -720,6 +733,28 @@ class GeneratedHarvestReportTest extends TestCase
         $this->assertFalse($cached['cached']);
         $this->assertSame($payload['text'], $cached['text']);
         $this->assertSame([], $saved->fresh()->aiInsightFor('en'));
+    }
+
+    public function test_fallback_guide_uses_plain_tagalog_cards(): void
+    {
+        $this->seedHarvests();
+        $saved = $this->generateSavedReport();
+
+        $payload = $this->actingAs($this->admin)
+            ->postJson(route('admin.harvests.reports.generated.insight', $saved), ['language' => 'tl'])
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('fallback', $payload['source']);
+        $this->assertSame('tl', $payload['language']);
+        $this->assertStringContainsString('Ang ulat na ito ay may 9.50 MT', $payload['headline']);
+        $this->assertSame('Kabuuang ani', $payload['stats'][0]['label']);
+        $this->assertSame('Pinakamalakas na taon', $payload['sections'][0]['title']);
+        $this->assertSame('Tag-araw at tag-ulan', $payload['sections'][1]['title']);
+        $this->assertSame('Pangunahing pananim', $payload['sections'][2]['title']);
+        $this->assertStringContainsString('Itanong sa opisyal', $payload['question']);
+        $this->assertStringContainsString('MT = metric ton', $payload['glossary']);
+        $this->assertStringNotContainsString('Report scope', $payload['text']);
     }
 
     public function test_saved_report_fallback_is_retried_when_a_provider_becomes_available(): void
@@ -737,12 +772,20 @@ class GeneratedHarvestReportTest extends TestCase
         $this->assertSame([], $saved->fresh()->aiInsightFor('en'));
 
         $raw = json_encode([
-            'text' => "- Report scope: 2 records and 9.50 MT are saved.\n"
-                . "- Why this result: only the selected records were used.\n"
-                . "- Year with the most harvest: 2026 had 9.50 MT. The records do not state the cause.\n"
-                . "- Season with more harvest: wet season 9.50 MT (100%) and dry season 0.00 MT (0%). The records do not state the cause.\n"
-                . "- Main crops: Rice contributes 6.00 MT, Corn 3.50 MT.\n"
-                . "- Land productivity: 2.50 ha produced 9.50 MT.",
+            'headline' => 'This report shows 9.50 MT of harvest from 2 records, led by Rice.',
+            'summary' => 'This guide looks at 2 harvest records from 2 farmers. It covers 2026. The figures come only from the saved records in this report.',
+            'sections' => [
+                ['title' => 'Best year', 'text' => '2026 had 9.50 MT from 2 records. There is no other year in this selection to compare.'],
+                ['title' => 'Wet vs dry season', 'text' => 'All recorded harvest came from the wet season: 9.50 MT. No dry-season records are in this selection.'],
+                ['title' => 'Top crops', 'text' => 'Rice was the top crop with 6.00 MT (63%). Corn came next with 3.50 MT (37%).'],
+                ['title' => 'Land and cost', 'text' => '2.50 ha produced 9.50 MT, or about 3.80 MT per hectare. Average spending was ₱2,842.11 per MT.'],
+            ],
+            'takeaways' => [
+                '2026 had 9.50 MT.',
+                'The wet season produced all 9.50 MT.',
+                'Rice was the biggest crop with 6.00 MT.',
+            ],
+            'question' => 'Ask your officer: What was different in 2026?',
         ], JSON_UNESCAPED_UNICODE);
 
         $available = Mockery::mock(AiLlmClient::class);
@@ -763,12 +806,20 @@ class GeneratedHarvestReportTest extends TestCase
         Config::set('services.groq.key', 'test-key');
         Config::set('services.groq.harvest_model', 'harvest-test-model');
         $raw = json_encode([
-            'text' => "- Report scope: 1 record and 6.00 MT are saved.\n"
-                . "- Why this result: only the selected records were used.\n"
-                . "- Year with the most harvest: 2026 recorded 6.00 MT. The records do not state the cause.\n"
-                . "- Season with more harvest: wet season 6.00 MT and dry season 0.00 MT.\n"
-                . "- Main crops: Rice contributed 6.00 MT.\n"
-                . "- Land productivity: 1.50 ha produced 6.00 MT.",
+            'headline' => 'This report shows 6.00 MT of harvest from 1 record, led by Rice.',
+            'summary' => 'This guide looks at 1 harvest record from 1 farmer. It covers 2026 and focuses on Rice records and the wet season. The figures come only from the saved records in this report.',
+            'sections' => [
+                ['title' => 'Best year', 'text' => '2026 had 6.00 MT from 1 record. There is no other year in this selection to compare.'],
+                ['title' => 'Wet vs dry season', 'text' => 'All recorded harvest came from the wet season: 6.00 MT. No dry-season records are in this selection.'],
+                ['title' => 'Top crops', 'text' => 'Rice was the top crop with 6.00 MT (100%). It was the only crop in this selection.'],
+                ['title' => 'Land and cost', 'text' => '1.50 ha produced 6.00 MT, or about 4.00 MT per hectare. Average spending was ₱3,000.00 per MT.'],
+            ],
+            'takeaways' => [
+                '2026 had 6.00 MT.',
+                'The wet season produced all 6.00 MT.',
+                'Rice was the biggest crop with 6.00 MT.',
+            ],
+            'question' => 'Ask your officer: What was different in 2026?',
         ], JSON_UNESCAPED_UNICODE);
 
         Http::fake([
@@ -797,7 +848,8 @@ class GeneratedHarvestReportTest extends TestCase
 
         $this->assertSame('ai', $payload['source']);
         $this->assertSame('harvest-test-model', $payload['model']);
-        $this->assertSame('AI-assisted explanation', $payload['source_label']);
+        $this->assertSame('AI-assisted guide', $payload['source_label']);
+        $this->assertStringContainsString('6.00 MT', $payload['headline']);
         $this->assertStringContainsString('6.00 MT', $payload['text']);
         Http::assertSent(function ($request) {
             $messages = $request->data()['messages'] ?? [];
@@ -809,16 +861,78 @@ class GeneratedHarvestReportTest extends TestCase
         });
     }
 
+    public function test_insight_rejects_a_crop_year_pairing_that_is_not_in_the_report(): void
+    {
+        $this->seedHarvests();
+        Config::set('services.ai.provider', 'groq');
+        Config::set('services.groq.key', 'test-key');
+        Config::set('services.groq.harvest_model', 'harvest-test-model');
+        $raw = json_encode([
+            'headline' => 'Rice led the harvest with 6.00 MT in 2026.',
+            'summary' => 'This guide looks at 1 harvest record from 1 farmer. It covers 2026 and focuses on Rice records and the wet season. The figures come only from the saved records in this report.',
+            'sections' => [
+                ['title' => 'Best year', 'text' => '2026 had 6.00 MT from 1 record. There is no other year in this selection to compare.'],
+                ['title' => 'Wet vs dry season', 'text' => 'All recorded harvest came from the wet season: 6.00 MT. No dry-season records are in this selection.'],
+                ['title' => 'Top crops', 'text' => 'Rice was the top crop with 6.00 MT (100%). It was the only crop in this selection.'],
+                ['title' => 'Land and cost', 'text' => '1.50 ha produced 6.00 MT, or about 4.00 MT per hectare. Average spending was ₱3,000.00 per MT.'],
+            ],
+            'takeaways' => [
+                '2026 had 6.00 MT.',
+                'The wet season produced all 6.00 MT.',
+                'Rice was the biggest crop with 6.00 MT.',
+            ],
+            'question' => 'Ask your officer: What was different in 2026?',
+        ], JSON_UNESCAPED_UNICODE);
+
+        Http::fake([
+            'api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => $raw]]],
+            ]),
+        ]);
+
+        $payload = $this->actingAs($this->admin)
+            ->postJson(route('admin.harvests.reports.generate.insight'), [
+                'filters' => [
+                    'q' => '',
+                    'farmer' => '',
+                    'month' => '',
+                    'year' => '',
+                    'crop' => '',
+                    'years' => ['2026'],
+                    'crops' => ['Rice'],
+                    'season' => 'wet',
+                    'filtersOpen' => true,
+                ],
+                'language' => 'en',
+            ])
+            ->assertOk()
+            ->json();
+
+        $this->assertSame('fallback', $payload['source']);
+        $this->assertSame('Guide from saved figures', $payload['source_label']);
+        $this->assertStringContainsString('6.00 MT', $payload['text']);
+        $this->assertStringNotContainsString('Rice led the harvest with 6.00 MT in 2026', $payload['text']);
+    }
+
     public function test_grounded_ai_insight_is_cached_per_language(): void
     {
         $this->seedHarvests();
         $saved = $this->generateSavedReport();
         $raw = json_encode([
-            'text' => "- Report scope: 2 records and 9.50 MT are saved.\n"
-                . "- Why this result: only the selected records were used.\n"
-                . "- Year with the most harvest: 2026 had 9.50 MT. The records do not state the cause.\n"
-                . "- Season with more harvest: wet season 9.50 MT (100%) and dry season 0.00 MT (0%). The records do not state the cause.\n"
-                . "- Main crops: Rice contributes 6.00 MT, Corn 3.50 MT.",
+            'headline' => 'This report shows 9.50 MT of harvest from 2 records, led by Rice.',
+            'summary' => 'This guide looks at 2 harvest records from 2 farmers. It covers 2026. The figures come only from the saved records in this report.',
+            'sections' => [
+                ['title' => 'Best year', 'text' => '2026 had 9.50 MT from 2 records. There is no other year in this selection to compare.'],
+                ['title' => 'Wet vs dry season', 'text' => 'All recorded harvest came from the wet season: 9.50 MT. No dry-season records are in this selection.'],
+                ['title' => 'Top crops', 'text' => 'Rice was the top crop with 6.00 MT (63%). Corn came next with 3.50 MT (37%).'],
+                ['title' => 'Land and cost', 'text' => '2.50 ha produced 9.50 MT, or about 3.80 MT per hectare. Average spending was ₱2,842.11 per MT.'],
+            ],
+            'takeaways' => [
+                '2026 had 9.50 MT.',
+                'The wet season produced all 9.50 MT.',
+                'Rice was the biggest crop with 6.00 MT.',
+            ],
+            'question' => 'Ask your officer: What was different in 2026?',
         ], JSON_UNESCAPED_UNICODE);
 
         $this->mock(AiLlmClient::class, function ($mock) use ($raw) {
@@ -835,7 +949,7 @@ class GeneratedHarvestReportTest extends TestCase
 
         $this->assertSame('ai', $payload['source']);
         $this->assertSame('llama-3.3-insight', $payload['model']);
-        $this->assertSame('AI-assisted explanation', $payload['source_label']);
+        $this->assertSame('AI-assisted guide', $payload['source_label']);
 
         $again = $this->actingAs($this->admin)
             ->postJson(route('admin.harvests.reports.generated.insight', $saved), ['language' => 'en'])
