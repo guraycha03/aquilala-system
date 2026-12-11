@@ -1,64 +1,113 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Aquilala System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Web-Based Farm Supply Management System with Large Language Model** — built for the
+Aquilala Irrigators Association Inc., Bulan, Sorsogon.
 
-## About Laravel
+A role-based web application that replaces the association's manual logs and spreadsheets with a
+shared product catalog, season-matched farm input recommendations, itemised cost quotations, and
+harvest reporting — accessible from any modern browser.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Live:** https://aquilala.me
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tech Stack
 
-## Learning Laravel
+| Layer          | Technology                                                   |
+| -------------- | ------------------------------------------------------------ |
+| Framework      | Laravel 12 (PHP 8.3.6)                                       |
+| Database       | MySQL 8.0.46 via Eloquent ORM                                |
+| Frontend       | Blade templates, Tailwind CSS, Alpine.js, Turbo              |
+| Visualisation  | Chart.js                                                     |
+| AI / LLM       | OpenRouter API — plain-language explanations of system output |
+| PDF export     | barryvdh/laravel-dompdf (generated harvest reports)          |
+| Web server     | nginx 1.24 + PHP-FPM 8.3 on Ubuntu 24.04                     |
+| Hosting        | Microsoft Azure Virtual Machine (IaaS)                       |
+| SSL            | Let's Encrypt / Certbot, auto-renewed                        |
+| Tests          | PHPUnit 11.5                                                 |
+| PWA            | Installable progressive web app with offline recovery page   |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## User Roles
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Each role has its own dashboard and route space (`routes/web.php`, `role:` middleware).
 
-## Laravel Sponsors
+| Role                   | Landing page after login | Purpose                                                                       |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------- |
+| **Association Admin**  | `/admin/dashboard`       | Manages members, stores, users, crops and harvest reports                     |
+| **Store Owner**        | `/store/dashboard`       | Manages their own product catalog, inventory, quotations and notifications    |
+| **Farmer / Member**    | `/farmer/dashboard`      | Browses supplies, receives seasonal recommendations, generates quotations     |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Core Features
 
-### Premium Partners
+1. **Rule-Based Seasonal Input Algorithm** — `app/Helpers/SeasonHelper.php` resolves the current
+   season, and `app/Services/ProductRecommendationService.php` scores each product against that
+   season, the product's `recommended_season` tag (`wet` / `dry` / `both`), the farmer's registered
+   crops, and their harvest history. Every recommendation carries an explicit reason code —
+   `planted_crop_match`, `crop_formula_match`, `season_fit` or `top_quoted` — so members can see
+   *why* an input was suggested. Season rules are held as database records rather than hardcoded,
+   so they can be maintained at `/store/formulas` without a code release.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+2. **Product Catalog & Inventory** — products carry name, category, price, stock quantity,
+   recommended season and status. Images are stored per product with generated thumbnails. Stock is
+   adjusted from `/store/inventory`, and products use soft delete with a restorable trash view.
 
-## Contributing
+3. **CPQ-Inspired Cost Quotation** — `app/Services/CostQuotationEngine.php` prices a configured
+   package from stored formulas and unit prices, writing `price_at_generation` onto the quotation so
+   historical quotes stay accurate after a price change.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+4. **Data Visualization** — Chart.js dashboards on the admin dashboard, the store inventory overview
+   (`stockHealthChart`) and the harvest report summary. Chart instances are destroyed before
+   re-creation so Turbo page caching cannot leave orphaned canvases.
 
-## Code of Conduct
+5. **Supporting capabilities** — role-based authentication with account activation, harvest report
+   generation with an AI insight panel, an AI demand assistant, member management with CSV/OCR
+   import, notifications, and an installable PWA with an offline recovery page.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Testing
 
-## Security Vulnerabilities
+```bash
+php artisan test                        # full suite
+php artisan test --filter=CostQuotation # single module
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**906 tests passing, 5,824 assertions.**
+
+The suite covers unit tests (pricing and season logic), integration tests driven through Laravel's
+HTTP kernel against the database, and a regression gate that must pass before every deployment.
+
+## Local Development
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
+
+Requires PHP 8.3+, MySQL 8+, and Composer.
+
+## Deployment
+
+> **Read [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) before deploying.**
+> It documents the Azure VM layout and the safe manual release procedure
+> without storing private credentials.
+
+Releases are pushed to `main` and pulled onto the server over SSH; there is no CI/CD pipeline yet,
+so `php artisan test` must be run and must pass locally before the deploy commands are issued.
+
+## Project Structure
+
+```
+app/Http/Controllers/   Route handlers, grouped by role
+app/Services/           Domain logic (quotation engine, recommendations, analytics)
+app/AI/                 LLM client, intent router, assistant prompts
+database/seeders/       Roles, test access, reference data
+resources/views/        Blade templates, grouped by role
+tests/Feature/          End-to-end HTTP test cases
+tests/Unit/             Isolated logic tests
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# Aquilala System
-
-> **Deployment reference:** Read [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)
-> before deploying. It documents the Azure VM layout and safe manual release
-> procedure without storing private credentials.
+This project was developed as a capstone submission for the Aquilala Irrigators Association Inc.
