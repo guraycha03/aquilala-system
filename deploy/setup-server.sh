@@ -57,7 +57,12 @@ apt-get install -y \
 # ---------- Node.js 22 (Vite 7 requires Node >= 20.19 / 22.12) --------------
 if ! command -v node >/dev/null 2>&1 || ! node -v | grep -qE '^v(2[2-9]|[3-9][0-9])'; then
   log "Installing Node.js 22 ..."
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  # Download first, execute second: the setup script is fetched over HTTPS
+  # to a temp file so it can be inspected before anything runs it, rather
+  # than streaming remote data straight into a shell.
+  curl -fsSL https://deb.nodesource.com/setup_22.x -o /tmp/nodesource-setup.sh
+  bash /tmp/nodesource-setup.sh
+  rm -f /tmp/nodesource-setup.sh
   apt-get install -y nodejs
 fi
 log "node: $(node -v)  npm: $(npm -v)"

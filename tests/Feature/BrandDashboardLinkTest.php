@@ -29,6 +29,14 @@ class BrandDashboardLinkTest extends TestCase
         $href = 'href="'.route('dashboard.redirect').'"';
 
         $this->assertGreaterThanOrEqual(2, substr_count($html, $href));
-        $this->assertSame(2, substr_count($html, 'aria-label="Go to your dashboard"'));
+
+        // Both brand links (the mobile header brand and the sidebar brand)
+        // must be labelled for screen readers. The wording may carry a brand
+        // prefix, so assert on the meaning rather than one exact string.
+        $this->assertSame(
+            2,
+            preg_match_all('/aria-label="[^"]*Go to your dashboard"/', $html),
+            'Expected both brand links to carry a dashboard aria-label'
+        );
     }
 }

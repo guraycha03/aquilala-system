@@ -40,6 +40,18 @@ const PAGE_CACHE = VERSION + '-pages';
 const SHELL_CACHE = VERSION + '-shell';
 const PAGE_CACHE_LIMIT = 60;
 
+// Only same-origin URLs are ever fetched or cached. Cross-origin requests
+// pass through untouched so the service worker never becomes an open proxy
+// for user-controlled URLs.
+function isSameOrigin(url) {
+    try {
+        const parsed = new URL(url, self.location.origin);
+        return parsed.origin === self.location.origin;
+    } catch (err) {
+        return false;
+    }
+}
+
 // Captured once at install and deliberately never removed by CLEAR_PAGES
 // (logout): a public screen with no user data on it, so a navigation that
 // finds an empty page cache still lands inside something that looks like the
@@ -72,6 +84,11 @@ const STATIC_TIMEOUT_MS = 30000;
 const PAGE_RETRY_DELAY_MS = 400;
 
 function fetchWithTimeout(request, timeoutMs) {
+    // Final gate at the HTTP call site itself: never hand a URL we did not
+    // originate to the network layer, no matter which strategy got here.
+    if (!isSameOrigin(request.url)) {
+        return Promise.reject(new Error('cross-origin-request-blocked'));
+    }
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('network-timeout')), timeoutMs);
         fetch(request).then(
@@ -222,6 +239,10 @@ self.addEventListener('fetch', (event) => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
+
+    // Only serve same-origin requests from the service worker. Cross-origin
+    // URLs pass straight to the network — this worker is never an open proxy.
+    if (!isSameOrigin(url.href)) return;
 
     const isNavigate = request.mode === 'navigate' || request.destination === 'document';
     const acceptsHtml = (request.headers.get('accept') || '').indexOf('text/html') !== -1;

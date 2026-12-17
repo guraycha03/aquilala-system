@@ -1,2 +1,0 @@
-your url is: https://fair-sloths-run.loca.lt
-Terminate batch job (Y/N)? 

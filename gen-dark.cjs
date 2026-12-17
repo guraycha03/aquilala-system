@@ -10,6 +10,19 @@ const path = require('path');
 const VIEWS = path.join(__dirname, 'resources', 'views');
 const OUT = path.join(__dirname, 'public', 'css', 'dark-mode.css');
 
+// Path containment guard: every dynamically built path is resolved and must
+// stay inside its allowed root (resources/views for reads, public/css for
+// the single write). Blocks traversal via crafted directory names and keeps
+// file access inside the two hardcoded roots this script is allowed to touch.
+function resolveWithin(root, target) {
+    const resolved = path.resolve(target);
+    const rel = path.relative(root, resolved);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        throw new Error('Path escapes allowed root: ' + resolved);
+    }
+    return resolved;
+}
+
 const FROST_BG = 'rgba(15, 23, 42, 0.72)';
 const BLUR = 'backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px)';
 
@@ -231,8 +244,9 @@ function addAttr(raw, decls) {
 }
 
 function walk(dir) {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, e.name);
+    const safeDir = resolveWithin(VIEWS, dir);
+    for (const e of fs.readdirSync(safeDir, { withFileTypes: true })) {
+        const full = resolveWithin(VIEWS, path.join(safeDir, e.name));
         if (e.isDirectory()) walk(full);
         else if (e.name.endsWith('.blade.php')) scan(fs.readFileSync(full, 'utf8'));
     }
@@ -394,6 +408,7 @@ for (const { at, sel, decls, selParts } of [...classRules.values()].sort((a, b) 
     lines.push(out + '\n');
 }
 
-fs.writeFileSync(OUT, lines.join(''), 'utf8');
-console.log(`Wrote ${OUT}`);
-console.log(`  attr rules: ${attrRules.size}, class rules: ${classRules.size}, bytes: ${fs.statSync(OUT).size}`);
+const OUT_RESOLVED = resolveWithin(path.dirname(OUT), OUT);
+fs.writeFileSync(OUT_RESOLVED, lines.join(''), 'utf8');
+console.log(`Wrote ${OUT_RESOLVED}`);
+console.log(`  attr rules: ${attrRules.size}, class rules: ${classRules.size}, bytes: ${fs.statSync(OUT_RESOLVED).size}`);

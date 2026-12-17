@@ -43,10 +43,25 @@ aquilala_key*
 /demo-data/
 /.env.local-backup
 
+# AI agent skill files (Firebase/Xcode/etc.) - third-party tool docs, not
+# Aquilala source. Local copies stay for tooling; never push. Removing these
+# also clears the Codacy Agentlinter CRITICAL findings, which flagged skill
+# content instead of application code.
+/.agents/
+/.claude/
+/.gemini/
+AGENTS.md
+
 # Local QA scratch files and archives
 /.kilo/
 /archive/
 /release_parts/
+# Stray Firebase SDK reference snippet — contains the Firebase web API key and
+# is not used by the app (no initializeApp anywhere in the source). Removing it
+# from version control clears Codacy's CRITICAL "Detect API key exposure
+# patterns" finding; local copy retained.
+/firebase-SDKs.txt
+
 /release.tar.gz
 /*-output.txt
 /*-results.txt
@@ -62,3 +77,20 @@ aquilala_key*
 /test_result.txt
 /web_based_farm_supply_management_system (5).pdf
 /z-home.html
+
+# Junk / temporary files removed from the repository (security + hygiene)
+# Database dump — contains password hashes and personal data
+/aquilala_dump.sql
+# Tunneling tool — security risk, not part of the system
+/ngrok.exe
+# Composer binary — use the system-installed composer instead
+/composer.phar
+# Temporary data / context files — not part of the delivered system
+/product-data.txt
+/project-context.txt
+/tunnel_err.txt
+/tunnel_output.txt
+# Temporary scripts
+/make_ocr_fixture.ps1
+/performance-test.jmx
+/skills-lock.json

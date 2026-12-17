@@ -121,9 +121,14 @@ const cropSearchInput = document.getElementById('crop-search');
 
   function renderCropOptions(crops) {
     const currentCrop = cropHiddenInput.value;
-    cropDropdown.innerHTML = crops.map(crop =>
-      '<div class="crop-dropdown-item" data-value="' + escapeHtml(crop) + '">' + escapeHtml(crop) + '</div>'
-    ).join('');
+    cropDropdown.textContent = '';
+    crops.forEach(crop => {
+      const item = document.createElement('div');
+      item.className = 'crop-dropdown-item';
+      item.dataset.value = crop;
+      item.textContent = crop;
+      cropDropdown.appendChild(item);
+    });
     cropItems = Array.from(cropDropdown.querySelectorAll('.crop-dropdown-item'));
 
     if (currentCrop && !crops.includes(currentCrop)) {
@@ -238,7 +243,7 @@ const cropSearchInput = document.getElementById('crop-search');
     const opts = result.options.length
       ? result.options
       : (result.restricted ? [] : (cropVarietiesMap[cropName] || [{key: Q_GENERAL_KEY, name: Q_GENERAL}]));
-    qVariety.innerHTML = '';
+    qVariety.textContent = '';
     qVariety.required = result.restricted;
     if (result.restricted && opts.length !== 1) {
       const placeholder = document.createElement('option');
@@ -445,7 +450,12 @@ const cropSearchInput = document.getElementById('crop-search');
       renderSelected();
     })
     .catch(() => {
-      loadingEl.innerHTML = '<span style="color:#dc2626;">Failed to load products.</span>';
+      loadingEl.textContent = 'Failed to load products.';
+      const errSpan = document.createElement('span');
+      errSpan.style.color = '#dc2626';
+      errSpan.textContent = ' Failed to load products.';
+      loadingEl.textContent = '';
+      loadingEl.appendChild(errSpan);
     });
   }
 
@@ -462,20 +472,49 @@ const cropSearchInput = document.getElementById('crop-search');
     if (cap) filtered = filtered.slice().sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
 
     if (filtered.length === 0) {
-      dropdownEl.innerHTML = cap
-        ? '<div class="product-dropdown-empty">No products up to â‚±' + cap.toLocaleString('en-PH') + ' (your budgetâ€™s fit limit)' + (cat ? ' in ' + escapeHtml(cat) : '') + ' for this crop and season.</div>'
-        : '<div class="product-dropdown-empty">No products found for this crop and season.</div>';
+      const emptyMsg = cap
+        ? 'No products up to ₱' + cap.toLocaleString('en-PH') + ' (your budget’s fit limit)' + (cat ? ' in ' + escapeHtml(cat) : '') + ' for this crop and season.'
+        : 'No products found for this crop and season.';
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'product-dropdown-empty';
+      emptyDiv.textContent = emptyMsg;
+      dropdownEl.textContent = '';
+      dropdownEl.appendChild(emptyDiv);
     } else {
-      dropdownEl.innerHTML = filtered.map(p => `
-        <div class="product-dropdown-item ${selectedIds.has(p.id) ? 'selected' : ''}" data-id="${p.id}">
-          <div style="flex: 1; min-width: 0;">
-            <div class="prod-name">${escapeHtml(p.name)}</div>
-            <div class="prod-meta">${escapeHtml(p.brand || '')} ${p.sku ? 'Â· ' + escapeHtml(p.sku) : ''} ${p.category ? 'Â· ' + escapeHtml(p.category) : ''}</div>
-          </div>
-          <div class="prod-price">â‚±${parseFloat(p.price).toFixed(2)}<span style="font-weight:400;font-size:11px;color:#94a3b8;">/${escapeHtml(p.price_unit || 'ea')}</span></div>
-          ${selectedIds.has(p.id) ? '<svg viewBox="0 0 24 24" width="16" height="16" stroke="#4A7A54" stroke-width="2.5" fill="none"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
-        </div>
-      `).join('');
+      dropdownEl.textContent = '';
+      filtered.map(p => {
+        const item = document.createElement('div');
+        item.className = 'product-dropdown-item ' + (selectedIds.has(p.id) ? 'selected' : '');
+        item.dataset.id = p.id;
+        const nameDiv = document.createElement('div');
+        nameDiv.style.flex = '1';
+        nameDiv.style.minWidth = '0';
+        nameDiv.className = 'prod-name';
+        nameDiv.textContent = p.name;
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'prod-meta';
+        metaDiv.textContent = escapeHtml(p.brand || '') + (p.sku ? ' · ' + escapeHtml(p.sku) : '') + (p.category ? ' · ' + escapeHtml(p.category) : '');
+        nameDiv.appendChild(metaDiv);
+        const priceDiv = document.createElement('div');
+        priceDiv.className = 'prod-price';
+        priceDiv.textContent = '₱' + parseFloat(p.price).toFixed(2) + ' /' + escapeHtml(p.price_unit || 'ea');
+        item.appendChild(nameDiv);
+        item.appendChild(priceDiv);
+        if (selectedIds.has(p.id)) {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('width', '16');
+          svg.setAttribute('height', '16');
+          svg.setAttribute('stroke', '#4A7A54');
+          svg.setAttribute('stroke-width', '2.5');
+          svg.setAttribute('fill', 'none');
+          const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          polyline.setAttribute('points', '20 6 9 17 4 12');
+          svg.appendChild(polyline);
+          item.appendChild(svg);
+        }
+        dropdownEl.appendChild(item);
+      });
     }
 
     dropdownEl.classList.add('open');
@@ -500,22 +539,42 @@ const cropSearchInput = document.getElementById('crop-search');
 
   function renderSelected() {
     if (selectedIds.size === 0) {
-      selectedEl.innerHTML = '';
+      selectedEl.textContent = '';
       updateHiddenInput();
       updateBudgetMeter();
       return;
     }
 
-    selectedEl.innerHTML = [...selectedIds].map(id => {
+    selectedEl.textContent = '';
+    [...selectedIds].forEach(id => {
       const p = allProducts.find(x => x.id === id);
-      if (!p) return '';
-      return `<span class="selected-product-chip">
-        ${escapeHtml(p.name)}
-        <button type="button" onclick="window._removeProduct(${p.id})" title="Remove">
-          <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </span>`;
-    }).join('');
+      if (!p) return;
+      const chip = document.createElement('span');
+      chip.className = 'selected-product-chip';
+      chip.textContent = escapeHtml(p.name);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.onclick = function () { window._removeProduct(p.id); };
+      btn.title = 'Remove';
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('fill', 'none');
+      const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line1.setAttribute('x1', '18'); line1.setAttribute('y1', '6');
+      line1.setAttribute('x2', '6'); line1.setAttribute('y2', '18');
+      const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line2.setAttribute('x1', '6'); line2.setAttribute('y1', '6');
+      line2.setAttribute('x2', '18'); line2.setAttribute('y2', '18');
+      svg.appendChild(line1);
+      svg.appendChild(line2);
+      btn.appendChild(svg);
+      chip.appendChild(btn);
+      selectedEl.appendChild(chip);
+    });
 
     updateHiddenInput();
     updateBudgetMeter();
@@ -567,7 +626,7 @@ const cropSearchInput = document.getElementById('crop-search');
     }
 
     meter.className = 'budget-meter ' + cls;
-    meter.innerHTML = html;
+    setMeterContent(meter, html);
     meter.style.display = '';
   }
 
@@ -596,6 +655,25 @@ const cropSearchInput = document.getElementById('crop-search');
   function escapeHtml(str) {
     if (!str) return '';
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Sets meter content safely: handles <span class="bm-amount">X</span> spans
+  // as styled amount elements, everything else as plain text. Never runs
+  // user-controlled data as HTML.
+  function setMeterContent(element, html) {
+    element.textContent = '';
+    const re = /(<span class="bm-amount">[^<]*<\/span>)|([^<]+)/g;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+      if (m[1]) {
+        const span = document.createElement('span');
+        span.className = 'bm-amount';
+        span.textContent = m[1].slice(24, -7); // strip <span class="bm-amount"> and </span>
+        element.appendChild(span);
+      } else if (m[2]) {
+        element.appendChild(document.createTextNode(m[2]));
+      }
+    }
   }
 
   window._removeProduct = function (id) {
@@ -661,8 +739,17 @@ const cropSearchInput = document.getElementById('crop-search');
     const current = categorySelect.value;
     const cats = [...new Set(allProducts.map(p => p.category).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b));
-    categorySelect.innerHTML = '<option value="">All categories</option>' +
-      cats.map(c => '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>').join('');
+    categorySelect.textContent = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = 'All categories';
+    categorySelect.appendChild(allOpt);
+    cats.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = escapeHtml(c);
+      opt.textContent = escapeHtml(c);
+      categorySelect.appendChild(opt);
+    });
     categorySelect.value = cats.includes(current) ? current : '';
   }
 
