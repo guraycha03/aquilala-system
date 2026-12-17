@@ -411,21 +411,6 @@
   </a>
 </div>
 
-{{-- One entry point at the top; the full explanation lives in the temporary drawer. --}}
-<button type="button" class="rq-how" data-rsr-open-top>
-  <span class="rq-how__ic">
-    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
-  </span>
-  <div class="rq-how__text">
-    <h2>How these are chosen</h2>
-    <p>We look at your crops, quotations, planting logs and harvest reports, then match products to their use guides, planting window and current season.</p>
-  </div>
-  <span class="rq-how__cta">
-    View reasons
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-  </span>
-</button>
-
 <div class="sr-section-head" id="recommended-products" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
   <div>
     <h2 style="font-size: 18px; font-weight: 700; color: #1a2b1e; margin: 0;">Recommended products</h2>

@@ -60,9 +60,9 @@
         <aside class="ahr-ai-panel" id="ahr-ai-insight-panel" role="dialog" aria-modal="true" aria-hidden="true" inert aria-labelledby="ahr-ai-insight-title">
           <div class="ahr-ai-head">
             <div>
-              <p class="ahr-ai-eyebrow">Simple guide</p>
+              <p class="ahr-ai-eyebrow">Quick overview</p>
               <h2 id="ahr-ai-insight-title">AI Insight</h2>
-              <p class="ahr-ai-head-sub">A plain-language look at this harvest report.</p>
+              <p class="ahr-ai-head-sub">A quick summary of the key points in this harvest report.</p>
             </div>
             <button type="button" class="ahr-ai-close" id="ahr-ai-insight-close" aria-label="Close AI insight">&times;</button>
           </div>
@@ -232,9 +232,9 @@
       if (!aiOpen || aiBusy) return;
       aiBusy = true;
       if (window.AhrAiInsight) {
-        window.AhrAiInsight.loading(aiBody, 'Preparing a simple guide…');
+        window.AhrAiInsight.loading(aiBody, 'Preparing a summary…');
       } else {
-        aiBody.textContent = 'Preparing a simple guide…';
+        aiBody.textContent = 'Preparing a summary…';
       }
 
       fetch(host.getAttribute('data-insight-url'), {

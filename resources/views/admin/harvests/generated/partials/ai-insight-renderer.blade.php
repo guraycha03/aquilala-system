@@ -76,7 +76,7 @@
     }
 
     var intro = el('section', 'ahr-ai-intro');
-    intro.appendChild(el('p', 'ahr-ai-kicker', payload.language === 'tl' ? 'Sa simpleng salita' : 'In simple words'));
+    intro.appendChild(el('p', 'ahr-ai-kicker', payload.language === 'tl' ? 'Mga mahalagang punto' : 'Key takeaways'));
     intro.appendChild(el('h3', 'ahr-ai-headline', content.headline || ''));
     intro.appendChild(el('p', 'ahr-ai-summary', content.summary || ''));
     container.appendChild(intro);
