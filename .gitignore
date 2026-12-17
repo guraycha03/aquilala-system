@@ -94,3 +94,6 @@ AGENTS.md
 /make_ocr_fixture.ps1
 /performance-test.jmx
 /skills-lock.json
+# Additional root-files cleaned for Codacy hygiene
+/NEW_TCDs.md
+/agriculture-reference.txt
