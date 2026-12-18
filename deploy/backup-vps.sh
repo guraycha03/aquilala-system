@@ -115,7 +115,7 @@ snap() {
 {
   echo "date:  $(date -Is)"
   echo "host:  $(hostname)"
-  echo "os:    $(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || uname -a)"
+  if [ -r /etc/os-release ]; then . /etc/os-release; echo "os:    ${PRETTY_NAME:-$(uname -a)}"; else echo "os:    $(uname -a)"; fi
   echo "app:   $APP_DIR"
 } > "$STAGE/meta/info.txt"
 snap os.txt cat /etc/os-release

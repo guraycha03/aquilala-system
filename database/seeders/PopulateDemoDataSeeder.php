@@ -814,7 +814,7 @@ class PopulateDemoDataSeeder extends Seeder
             $createdAt = Carbon::create(2026, 9, mt_rand(2, 20), 9, 0, 0);
             $validUntil = $createdAt->copy()->addDays(30);
 
-            $number = 'QT-2026-'.strtoupper(substr(sha1($email.'::wet::2026'), 0, 6));
+            $number = 'QT-2026-'.strtoupper(substr(hash('sha256', $email.'::wet::2026'), 0, 6));
             $subtotal = 0.0;
             $quotation = Quotation::updateOrCreate(
                 ['quotation_number' => $number],
