@@ -244,7 +244,7 @@ class FarmerCrop extends Model
                 ->where('batch_name', $name)
                 ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
                 ->exists();
-            if (! $exists) {
+            if ($exists === false) {
                 return $name;
             }
             $fieldNum++;

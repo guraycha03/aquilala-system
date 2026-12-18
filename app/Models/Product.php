@@ -325,7 +325,7 @@ class Product extends Model
         // shadows the `category()` relation on attribute access. Resolve the
         // display name from the relation (when loaded, preferred) with the
         // legacy string as fallback.
-        if ($this->relationLoaded('category') && $this->relations['category'] instanceof Category) {
+        if ($this->relationLoaded('category') === true && $this->relations['category'] instanceof Category) {
             $name = $this->relations['category']->name;
             if (is_string($name) && trim($name) !== '') {
                 return $name;
@@ -342,7 +342,7 @@ class Product extends Model
      */
     public function getTopCategoryGroupAttribute(): ?string
     {
-        if ($this->relationLoaded('category') && $this->relations['category'] instanceof Category) {
+        if ($this->relationLoaded('category') === true && $this->relations['category'] instanceof Category) {
             $category = $this->relations['category'];
             if ($category->parent) {
                 return $category->parent->name;

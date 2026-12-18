@@ -227,7 +227,7 @@ class ProductRecommendationService
         }
         $data['source'] = $source;
 
-        if (in_array((int) $product->id, $ownQuotedProductIds, true)) {
+        if (in_array((int) $product->id, $ownQuotedProductIds, true) === true) {
             $codes[] = 'own_quotation_match';
             $data['source'] ??= 'own_quotation';
         }
@@ -256,7 +256,7 @@ class ProductRecommendationService
         $recommendedSeasonMatch = Str::lower(trim((string) ($product->recommended_season ?? ''))) === $season;
         $seasonFit = $formulaSeasonMatch
             || $explicitSeasonMatch
-            || ($recommendedSeasonMatch && in_array($kind, ['seed', 'seedling'], true));
+            || ($recommendedSeasonMatch && in_array($kind, ['seed', 'seedling'], true) === true);
 
         if ($seasonFit) {
             $codes[] = 'season_fit';
@@ -312,7 +312,7 @@ class ProductRecommendationService
         }
 
         return empty($reasonData['season_fit']) === false
-            && in_array($reasonData['kind'] ?? '', ['seed', 'seedling'], true);
+            && in_array($reasonData['kind'] ?? '', ['seed', 'seedling'], true) === true;
     }
 
     /**
@@ -401,7 +401,7 @@ class ProductRecommendationService
     {
         foreach ($candidates as $candidate) {
             $key = Str::lower(trim((string) $candidate));
-            if ($key !== '' && isset($map[$key])) {
+            if ($key !== '' && isset($map[$key]) === true) {
                 return $map[$key];
             }
         }
@@ -455,7 +455,7 @@ class ProductRecommendationService
      */
     private function cropLabel(Product $product, string $kind, Collection $formulas, Collection $applications): string
     {
-        if (in_array($kind, ['seed', 'seedling'], true)) {
+        if (in_array($kind, ['seed', 'seedling'], true) === true) {
             $fromName = $this->cropLabelFromName($product);
             if ($fromName !== '') {
                 return $fromName;

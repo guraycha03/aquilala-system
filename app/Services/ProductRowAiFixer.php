@@ -156,7 +156,7 @@ TEXT;
         $content = trim($content);
 
         // Tolerate a fenced block even though JSON mode was requested.
-        if (str_starts_with($content, '```')) {
+        if (str_starts_with($content, '```') === true) {
             $content = (string) preg_replace('/^```[a-z]*\s*|\s*```$/i', '', $content);
         }
 
@@ -212,7 +212,7 @@ TEXT;
                     continue;
                 }
 
-                if (in_array($field, $numericFields, true)) {
+                if (in_array($field, $numericFields, true) === true) {
                     if (is_numeric($value) === false) {
                         continue;
                     }
@@ -222,7 +222,7 @@ TEXT;
                     continue;
                 }
 
-                if (in_array($field, $wholeFields, true)) {
+                if (in_array($field, $wholeFields, true) === true) {
                     if (is_numeric($value) === false) {
                         continue;
                     }
@@ -232,7 +232,7 @@ TEXT;
                     continue;
                 }
 
-                if (in_array($field, $dateFields, true)) {
+                if (in_array($field, $dateFields, true) === true) {
                     $date = $this->normaliseAiDate((string) $value);
 
                     if ($date === null) {

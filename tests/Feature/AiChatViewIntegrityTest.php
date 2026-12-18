@@ -182,7 +182,7 @@ class AiChatViewIntegrityTest extends TestCase
             $attrs = (string) ($match[1] ?? '');
 
             // External: the JavaScript lives in src, not in the body.
-            if (str_contains($attrs, 'src=')) {
+            if (str_contains($attrs, 'src=') === true) {
                 continue;
             }
 

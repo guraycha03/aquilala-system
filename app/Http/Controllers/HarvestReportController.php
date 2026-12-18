@@ -339,7 +339,7 @@ class HarvestReportController extends Controller
             'ai_context' => AiConversationContext::fromArray($request->input('context'))->toArray(),
         ];
 
-        if ($request->filled('id')) {
+        if ($request->filled('id') === true) {
             $history = auth()->user()->chatHistories()->findOrFail($request->integer('id'));
             $history->update($payload);
         } else {

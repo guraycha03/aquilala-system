@@ -135,7 +135,7 @@ class WeatherService
         // expired snapshot so the UI does not break.
         Cache::put(self::COOLDOWN_KEY, true, self::FAILURE_COOLDOWN);
 
-        if (is_array($cached)) {
+        if (is_array($cached) === true) {
             $cached['stale'] = true;
 
             return $cached;

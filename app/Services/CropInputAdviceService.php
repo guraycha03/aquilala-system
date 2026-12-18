@@ -139,7 +139,7 @@ class CropInputAdviceService
             $cropMatch = false;
 
             foreach ($keywords as $keyword) {
-                if ($keyword !== '' && str_contains($haystack, $keyword)) {
+                if ($keyword !== '' && str_contains($haystack, $keyword) === true) {
                     $score += 20;
                     $cropMatch = true;
                     break;
@@ -584,7 +584,7 @@ class CropInputAdviceService
         foreach (array_unique($candidates) as $candidate) {
             $path = public_path('images/crops/' . $candidate . '.jpg');
 
-            if (is_file($path)) {
+            if (is_file($path) === true) {
                 return asset('images/crops/' . $candidate . '.jpg');
             }
         }

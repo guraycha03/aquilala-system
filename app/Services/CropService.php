@@ -172,7 +172,7 @@ class CropService
 
         return array_values(array_filter(
             $this->categories(),
-            fn (string $category) => $needle !== '' && str_contains($this->key($category), $needle)
+            fn (string $category) => $needle !== '' && str_contains($this->key($category), $needle) === true
         ));
     }
 
@@ -209,19 +209,19 @@ class CropService
         }
 
         $matches = array_values(array_filter($this->all(), function (array $crop) use ($needle) {
-            if (str_contains($this->key((string) $crop['name']), $needle)) {
+            if (str_contains($this->key((string) $crop['name']), $needle) === true) {
                 return true;
             }
 
             $category = $crop['category'] !== null ? $this->key((string) $crop['category']) : '';
 
-            if ($category !== '' && str_contains($category, $needle)) {
+            if ($category !== '' && str_contains($category, $needle) === true) {
                 return true;
             }
 
             $description = $crop['description'] !== null ? $this->key((string) $crop['description']) : '';
 
-            return $description !== '' && str_contains($description, $needle);
+            return $description !== '' && str_contains($description, $needle) === true;
         }));
 
         return array_slice($matches, 0, $limit);
@@ -422,7 +422,7 @@ class CropService
 
         $key = $this->key($cropType);
 
-        if (isset($this->placeholderKeys[$key])) {
+        if (isset($this->placeholderKeys[$key]) === true) {
             return true;
         }
 
@@ -464,7 +464,7 @@ class CropService
                 continue;
             }
 
-            $matches = str_contains($needle, $name) || str_contains($name, $needle);
+            $matches = str_contains($needle, $name) || str_contains($name, $needle) === true;
 
             if ($matches && mb_strlen($name) > $bestLength) {
                 $best = $crop;
@@ -492,7 +492,7 @@ class CropService
         foreach ($this->all() as $crop) {
             $cropKey = $this->key((string) $crop['name']);
 
-            if ($cropKey !== '' && (str_contains($cropKey, $needle) || str_contains($needle, $cropKey))) {
+            if ($cropKey !== '' && (str_contains($cropKey, $needle) === true || str_contains($needle, $cropKey) === true)) {
                 return $crop;
             }
         }

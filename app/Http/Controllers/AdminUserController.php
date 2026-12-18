@@ -491,7 +491,7 @@ class AdminUserController extends Controller
             );
         }
 
-        $message = $delivery && empty($delivery['sent'])
+        $message = $delivery !== null && empty($delivery['sent']) === true
             ? "{$user->name}'s account was created, but the activation email could not be sent — {$delivery['error']} To deliver invitations, verify a sender domain at resend.com and set MAIL_FROM_ADDRESS in .env, then click Resend Invitation in the Users list."
             : "Account created for {$user->name} from the members list. They can now sign in, enter the 6-digit activation code we emailed them, and set their own password.";
 
@@ -605,7 +605,7 @@ class AdminUserController extends Controller
             $granter
         );
 
-        $message = $delivery && empty($delivery['sent'])
+        $message = $delivery !== null && empty($delivery['sent']) === true
             ? "{$user->name}'s administrator account was created, but the activation email could not be sent — {$delivery['error']} Use Resend Invitation on the Users list once a sender domain is configured."
             : "{$user->name}'s administrator account was created. They can now sign in with {$user->email}, enter the 6-digit activation code we emailed them, and set their own password.";
 

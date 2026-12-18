@@ -33,8 +33,8 @@ class PushService
     {
         try {
             return class_exists(WebPush::class)
-                && filled(config('push.vapid_public_key'))
-                && filled(config('push.vapid_private_key'));
+                && filled(config('push.vapid_public_key')) === true
+                && filled(config('push.vapid_private_key')) === true;
         } catch (\Throwable) {
             return false;
         }

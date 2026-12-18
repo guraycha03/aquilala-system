@@ -454,7 +454,7 @@ PROMPT;
         // An expired estimate is history, not a plan. Say so plainly, and
         // point at the thing that fixes it, instead of advising the farmer
         // to go and act on a price that has since moved.
-        if ($quotation->is_expired) {
+        if ($quotation->is_expired === true) {
             $lines .= "\n".'### This Estimate Has Expired'."\n"
                 .'- It closed on **'.$context['valid_until'].'**. The figures above are the ones it was made with — they are kept as they were quoted, and the prices may have moved since.'."\n"
                 .'- Generate a new estimate for the same crop and area: it picks up the current prices and stock, and that one is the plan to work from.'."\n";
@@ -700,7 +700,7 @@ PROMPT;
                     );
                 });
 
-                if ($invalid) {
+                if ($invalid === true) {
                     return back()->withErrors([
                         'selected_product_ids' => 'One or more selected products are not available for this crop, variety and season.',
                     ])->withInput();

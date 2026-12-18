@@ -356,7 +356,7 @@ class ActivityLog extends Model
             return null;
         }
 
-        if ($this->subject_type === AssociationEvent::class && $event = $this->subject) {
+        if ($this->subject_type === AssociationEvent::class && ($event = $this->subject) !== null) {
             return $event->state();
         }
 

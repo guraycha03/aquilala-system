@@ -106,7 +106,7 @@ class HarvestReportNarrationService
      */
     private function acceptable(string $text, array $context): bool
     {
-        if ($text === '' || str_contains($text, 'SUGGEST:') || str_contains($text, '```')) {
+        if ($text === '' || str_contains($text, 'SUGGEST:') === true || str_contains($text, '```') === true) {
             return false;
         }
 
@@ -118,13 +118,13 @@ class HarvestReportNarrationService
         $hasYield = false;
 
         foreach ($yieldVariants as $variant) {
-            if ($variant !== '' && str_contains($text, $variant)) {
+            if ($variant !== '' && str_contains($text, $variant) === true) {
                 $hasYield = true;
                 break;
             }
         }
 
-        return $hasYield && str_contains($text, (string) $reports);
+        return $hasYield && str_contains($text, (string) $reports) === true;
     }
 
     /**

@@ -16,7 +16,7 @@ class ProductVarietyService
     {
         $group = $category?->parent?->name ?? $category?->name;
 
-        return in_array($group, self::CATEGORIES, true);
+        return in_array($group, self::CATEGORIES, true) === true;
     }
 
     public function isSeedProduct(Product $product): bool
@@ -44,7 +44,7 @@ class ProductVarietyService
             ->all();
 
         // No variety tags means the seed is not limited to specific varieties.
-        return $supportedKeys === [] || in_array($varietyKey, $supportedKeys, true);
+        return $supportedKeys === [] || in_array($varietyKey, $supportedKeys, true) === true;
     }
 
     /**

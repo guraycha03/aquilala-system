@@ -344,14 +344,14 @@ PROMPT
 
         $verdict = trim((string) ($decoded['verdict'] ?? ''));
 
-        if (! in_array($verdict, [self::VERDICT_ACCEPT, self::VERDICT_REVISE, self::VERDICT_REJECT], true)) {
+        if (in_array($verdict, [self::VERDICT_ACCEPT, self::VERDICT_REVISE, self::VERDICT_REJECT], true) === false) {
             return null;
         }
 
         return [
             'verdict'            => $verdict,
             'reason'             => isset($decoded['reason']) ? trim((string) $decoded['reason']) : null,
-            'suggested_answer'   => isset($decoded['suggested_answer']) ? trim((string) $decoded['suggested_answer']) : null,
+            'suggested_answer'   => isset($decoded['suggested_answer']) === true ? trim((string) $decoded['suggested_answer']) : null,
         ];
     }
 }

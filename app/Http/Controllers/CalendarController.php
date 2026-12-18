@@ -146,9 +146,9 @@ class CalendarController extends Controller
         return function ($attribute, $value, $fail) {
             $start = request()->input('start_time');
 
-            if ($value && ! $start) {
+            if (empty($value) === false && empty($start) === true) {
                 $fail('An end time needs a start time.');
-            } elseif ($value && $start && $value <= $start) {
+            } elseif (empty($value) === false && empty($start) === false && $value <= $start) {
                 $fail('The end time must be after the start time.');
             }
         };

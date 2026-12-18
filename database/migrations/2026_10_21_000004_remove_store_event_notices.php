@@ -17,7 +17,7 @@ return new class extends Migration
     {
         $storeIds = DB::table('users')->where('role', 'store_owner')->pluck('id');
 
-        if ($storeIds->isEmpty()) {
+        if ($storeIds->isEmpty() === true) {
             return;
         }
 

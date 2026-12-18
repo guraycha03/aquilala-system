@@ -467,7 +467,7 @@ class HarvestReportGenerationController extends Controller
                 continue;
             }
 
-            if (str_starts_with($line, '### ')) {
+            if (str_starts_with($line, '### ') === true) {
                 $current = substr($line, 4);
                 $sections[$current] = [];
 

@@ -389,6 +389,17 @@ class AiIntentRouter
      * @param  array<string, mixed>  $slots
      * @param  array<string, mixed>  $detected  slots as stated in this message
      */
+    private function matchesAnyPattern(string $text, array $patterns): bool
+    {
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function classify(string $text, AiConversationContext $context, array $slots, array $detected = []): string
     {
         $detected = $detected + ['crop' => null, 'season' => null, 'area' => null];
@@ -396,10 +407,8 @@ class AiIntentRouter
         // Check for greetings FIRST — before any other intent.
         // A greeting anywhere in the message (even with follow-up text) should
         // get a greeting response, not be treated as a farming question.
-        foreach (self::GREETING_WITH_TEXT_PATTERNS as $pattern) {
-            if (preg_match($pattern, $text) === 1) {
-                return AiIntent::GREETING;
-            }
+        if ($this->matchesAnyPattern($text, self::GREETING_WITH_TEXT_PATTERNS) === true) {
+            return AiIntent::GREETING;
         }
 
         // A short follow-up that only names the crop keeps the previous product
@@ -429,16 +438,12 @@ class AiIntentRouter
             return AiIntent::CLARIFICATION;
         }
 
-        foreach (self::SYSTEM_HELP_PATTERNS as $pattern) {
-            if (preg_match($pattern, $text) === 1) {
-                return AiIntent::SYSTEM_HELP;
-            }
+        if ($this->matchesAnyPattern($text, self::SYSTEM_HELP_PATTERNS) === true) {
+            return AiIntent::SYSTEM_HELP;
         }
 
-        foreach (self::UNSUPPORTED_PATTERNS as $pattern) {
-            if (preg_match($pattern, $text) === 1) {
-                return AiIntent::UNSUPPORTED;
-            }
+        if ($this->matchesAnyPattern($text, self::UNSUPPORTED_PATTERNS) === true) {
+            return AiIntent::UNSUPPORTED;
         }
 
         // Safety net: directly check for weather and other out-of-scope topics
@@ -582,7 +587,7 @@ class AiIntentRouter
             return AiIntent::CROP_SEARCH;
         }
 
-        if ($this->mentionsFarming($text)) {
+        if ($this->mentionsFarming($text) === true) {
             return AiIntent::GENERAL_FARMING;
         }
 
@@ -833,7 +838,7 @@ class AiIntentRouter
         $matched = mb_strtolower($matches[1]);
         $stem = (string) preg_replace('/s$/i', '', $matched);
 
-        return isset($groups[$stem]) ? ['name' => $groups[$stem]] : null;
+        return isset($groups[$stem]) === true ? ['name' => $groups[$stem]] : null;
     }
 
     /**

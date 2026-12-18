@@ -66,7 +66,7 @@ class CropsDirectoryIndexTest extends TestCase
 
         $response->assertOk();
         // A real photo dropped as rice.jpg wins over the older config PNG.
-        $expected = file_exists(public_path('images/crops/rice.jpg'))
+        $expected = file_exists(public_path('images/crops/rice.jpg')) === true
             ? 'images/crops/rice.jpg'
             : 'images/crops/rice.png';
         $response->assertSee($expected, false);

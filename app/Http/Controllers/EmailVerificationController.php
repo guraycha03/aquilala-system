@@ -68,7 +68,7 @@ class EmailVerificationController extends Controller
 
         $nextAt = AdminEmailVerificationService::nextResendAt($user);
 
-        if ($nextAt->isFuture()) {
+        if ($nextAt->isFuture() === true) {
             $seconds = max(1, (int) $nextAt->diffInSeconds(now(), true));
 
             return back()

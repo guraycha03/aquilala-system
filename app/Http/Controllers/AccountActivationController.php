@@ -36,7 +36,7 @@ class AccountActivationController extends Controller
             $user = $state['user'];
             $email = $user->email;
             $request->session()->put('activation_email', $email);
-        } elseif ($state['state'] === 'already_active' && isset($state['user'])) {
+        } elseif ($state['state'] === 'already_active' && isset($state['user']) === true) {
             return redirect()->route('login')
                 ->with('info', 'That account is already active. You can sign in.');
         } elseif ($state['state'] === 'disabled') {

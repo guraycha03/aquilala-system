@@ -30,7 +30,7 @@ return new class extends Migration
         // never sneak a planting past the admin. Raw MODIFY is MySQL-only;
         // SQLite (the test connection) keeps the step-1 default, which the
         // controller overrides on every insert anyway.
-        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true) === true) {
             DB::statement("ALTER TABLE farmer_crops MODIFY confirmation_status ENUM('pending','confirmed','rejected') NOT NULL DEFAULT 'pending'");
         }
     }

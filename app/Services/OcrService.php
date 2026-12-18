@@ -67,7 +67,7 @@ class OcrService
         $candidates[] = storage_path('app/tessdata');
 
         $binary = $this->binaryPath();
-        if (str_contains($binary, '/') || str_contains($binary, '\\')) {
+        if (str_contains($binary, '/') === true || str_contains($binary, '\\') === true) {
             $candidates[] = dirname($binary).DIRECTORY_SEPARATOR.'tessdata';
         }
 
@@ -131,7 +131,7 @@ class OcrService
         foreach (preg_split('/\r?\n/', (string) $process->getOutput()) ?: [] as $line) {
             $line = trim($line);
 
-            if ($line === '' || str_starts_with($line, 'List of available languages')) {
+            if ($line === '' || str_starts_with($line, 'List of available languages') === true) {
                 continue;
             }
 
@@ -233,7 +233,7 @@ class OcrService
     {
         $languages = $this->availableLanguages();
 
-        if ($languages === null || $languages === [] || in_array($language, $languages, true)) {
+        if ($languages === null || $languages === [] || in_array($language, $languages, true) === true) {
             return $language;
         }
 
@@ -250,7 +250,7 @@ class OcrService
 
     private function hasTrainedData(string $directory): bool
     {
-        return is_dir($directory)
+        return is_dir($directory) === true
             && glob(rtrim($directory, '/\\').'/*.traineddata') !== [];
     }
 

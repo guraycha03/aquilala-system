@@ -265,7 +265,7 @@ final class LandPartitioner
                 $targetAreaPx >= $remainingAreaPx - 0.5 ||
                 ($i === count($validCrops) - 1 && !$isOverAllocated && $rawUsed >= $safeTotalLand - 1e-4);
 
-            if ($isLastFullFill) {
+            if ($isLastFullFill === true) {
                 $finalPoly = $remainingPoly;
                 $areaPx = self::polyArea($finalPoly);
                 $centroid = self::polyCentroid($finalPoly);

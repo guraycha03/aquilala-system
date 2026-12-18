@@ -42,7 +42,7 @@ class HarvestReportInsightService
         $cachedContent = $cached['content'] ?? null;
 
         if (
-            is_array($cachedContent)
+            is_array($cachedContent) === true
             && ($cached['version'] ?? 0) === self::CACHE_VERSION
             && ($cached['source'] ?? null) === 'ai'
             && ($cached['hash'] ?? null) === $hash
@@ -447,7 +447,7 @@ class HarvestReportInsightService
             array_map(fn ($takeaway) => trim((string) $takeaway), $takeaways)
         ));
 
-        if (str_contains($combined, '```') || str_contains($combined, 'SUGGEST:')) {
+        if (str_contains($combined, '```') === true || str_contains($combined, 'SUGGEST:') === true) {
             return false;
         }
 
@@ -469,13 +469,13 @@ class HarvestReportInsightService
         }
 
         foreach (['tonnes', 't/ha', 'ha⁻¹', ' t,'] as $forbidden) {
-            if (str_contains(mb_strtolower($combined), $forbidden)) {
+            if (str_contains(mb_strtolower($combined), $forbidden) === true) {
                 return false;
             }
         }
 
         foreach (['snapshot', 'deterministic', 'enhancement', 'fallback', 'model', 'prompt'] as $forbidden) {
-            if (str_contains(mb_strtolower($combined), $forbidden)) {
+            if (str_contains(mb_strtolower($combined), $forbidden) === true) {
                 return false;
             }
         }
@@ -619,7 +619,7 @@ class HarvestReportInsightService
                 : $digest['filter_crop'] . ' records';
         }
 
-        if (in_array((string) ($digest['season'] ?? 'all'), ['wet', 'dry'], true)) {
+        if (in_array((string) ($digest['season'] ?? 'all'), ['wet', 'dry'], true) === true) {
             $scope[] = $isTagalog
                 ? ((string) $digest['season'] === 'wet' ? 'tag-ulan' : 'tag-araw')
                 : ((string) $digest['season'] === 'wet' ? 'the wet season' : 'the dry season');
@@ -967,15 +967,15 @@ class HarvestReportInsightService
      */
     private function hasContentShape(array $content): bool
     {
-        return is_string($content['headline'] ?? null)
-            && is_string($content['summary'] ?? null)
-            && is_array($content['stats'] ?? null)
-            && is_array($content['sections'] ?? null)
-            && is_array($content['charts'] ?? null)
-            && is_array($content['takeaways'] ?? null)
-            && is_string($content['question'] ?? null)
-            && is_string($content['note'] ?? null)
-            && is_string($content['glossary'] ?? null);
+        return is_string($content['headline'] ?? null) === true
+            && is_string($content['summary'] ?? null) === true
+            && is_array($content['stats'] ?? null) === true
+            && is_array($content['sections'] ?? null) === true
+            && is_array($content['charts'] ?? null) === true
+            && is_array($content['takeaways'] ?? null) === true
+            && is_string($content['question'] ?? null) === true
+            && is_string($content['note'] ?? null) === true
+            && is_string($content['glossary'] ?? null) === true;
     }
 
     /**

@@ -145,7 +145,7 @@ class RecommendationExplanationService
             'own_quotation_match',
             'top_quoted',
         ] as $code) {
-            if (in_array($code, $reasonCodes, true)) {
+            if (in_array($code, $reasonCodes, true) === true) {
                 return $code;
             }
         }
@@ -219,7 +219,7 @@ class RecommendationExplanationService
     ): string {
         $specificCrop = $crop !== 'this crop';
 
-        if ($specificCrop && in_array($kind, ['seed', 'seedling'], true)) {
+        if ($specificCrop && in_array($kind, ['seed', 'seedling'], true) === true) {
             // Keep "planting window" in every variant so the farmer always sees
             // the timing reason in plain language.
             $lines = [
@@ -267,7 +267,7 @@ class RecommendationExplanationService
         $method = trim((string) ($reasonData['application_method'] ?? ''));
         $timing = trim((string) ($reasonData['application_timing'] ?? ''));
 
-        if (in_array('application_guidance', $reasonCodes, true) && ($method !== '' || $timing !== '')) {
+        if (in_array('application_guidance', $reasonCodes, true) === true && ($method !== '' || $timing !== '')) {
             if ($method !== '' && $timing !== '') {
                 return $this->line($product, 'support|method-timing', [
                     'We found a guide that says {method} around {timing}.',
@@ -287,7 +287,7 @@ class RecommendationExplanationService
             ], ['{method}' => $method !== '' ? $method : $timing]);
         }
 
-        if (in_array('stage_rule', $reasonCodes, true) && empty($reasonData['formula_stage']) === false) {
+        if (in_array('stage_rule', $reasonCodes, true) === true && empty($reasonData['formula_stage']) === false) {
             $stage = str_replace('_', ' ', (string) $reasonData['formula_stage']);
 
             return $this->line($product, 'support|stage', [
@@ -314,7 +314,7 @@ class RecommendationExplanationService
             ], ['{count}' => $phrase]);
         }
 
-        if ($leadCode !== 'own_quotation_match' && in_array('own_quotation_match', $reasonCodes, true)) {
+        if ($leadCode !== 'own_quotation_match' && in_array('own_quotation_match', $reasonCodes, true) === true) {
             return $this->line($product, 'support|own', [
                 'You already priced this one for your farm, so we kept it close.',
                 'We saw it in your budget, which makes it easier to compare with your plan.',
@@ -324,7 +324,7 @@ class RecommendationExplanationService
             ], ['{kind}' => $kindLabel]);
         }
 
-        if (in_array('quotation_support', $reasonCodes, true)) {
+        if (in_array('quotation_support', $reasonCodes, true) === true) {
             return $this->line($product, 'support|one', [
                 'We also spotted it in one farm cost plan.',
                 'One other cost plan includes it, too.',

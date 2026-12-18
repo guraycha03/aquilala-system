@@ -215,7 +215,7 @@ class RiceVarietyImportService
             $field = null;
 
             // 1. Exact explicit mapping (original header text as key).
-            if ($explicit && array_key_exists($header, $explicit)) {
+            if ($explicit && array_key_exists($header, $explicit) === true) {
                 $field = $explicit[$header];
             }
 
@@ -319,7 +319,7 @@ class RiceVarietyImportService
             $field = $info['field'];
 
             // Resolve live formula results for cells authored as formulas.
-            if (is_string($raw) && str_starts_with($raw, '=')) {
+            if (is_string($raw) === true && str_starts_with($raw, '=') === true) {
                 $raw = $cell->getCalculatedValue();
             }
 
@@ -347,7 +347,7 @@ class RiceVarietyImportService
      */
     protected function collectExtra(array &$extras, string $header, mixed $raw, int $col): void
     {
-        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+        if ($raw === null || (is_string($raw) === true && trim($raw) === '')) {
             return;
         }
         // Ordinal "No." column is bookkeeping only.
@@ -389,7 +389,7 @@ class RiceVarietyImportService
      */
     protected function coerce(string $field, mixed $raw, string $header): mixed
     {
-        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+        if ($raw === null || (is_string($raw) === true && trim($raw) === '')) {
             return null;
         }
 
@@ -404,7 +404,7 @@ class RiceVarietyImportService
 
     protected function isInTons(string $header): bool
     {
-        return str_contains(strtolower($header), 'ton');
+        return str_contains(strtolower($header), 'ton') === true;
     }
 
     /**

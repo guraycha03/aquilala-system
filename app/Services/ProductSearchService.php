@@ -398,7 +398,7 @@ class ProductSearchService
      */
     private function singularize(string $token): string
     {
-        if (mb_strlen($token) > 3 && str_ends_with($token, 's') && str_ends_with($token, 'ss') === false) {
+        if (mb_strlen($token) > 3 && str_ends_with($token, 's') === true && str_ends_with($token, 'ss') === false) {
             return mb_substr($token, 0, -1);
         }
 

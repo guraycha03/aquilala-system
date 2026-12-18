@@ -712,7 +712,7 @@ class AdminMemberImportController extends Controller
                         ->when($memberNo !== null && $memberNo !== '', fn ($query) => $query->orWhere('assoc_member_no', $memberNo))
                         ->exists();
 
-                    if ($duplicate) {
+                    if ($duplicate !== null) {
                         $skipped++;
 
                         continue;
@@ -1136,7 +1136,7 @@ class AdminMemberImportController extends Controller
             $phone = $row['data']['phone'] ?? null;
             $memberNo = $row['data']['assoc_member_no'] ?? null;
 
-            if ($email !== '' && ($existingEmails->has($email) || isset($seenEmails[$email]))) {
+            if ($email !== '' && ($existingEmails->has($email) === true || isset($seenEmails[$email]) === true)) {
                 $row['issues'][] = 'This email is already on the members list.';
             }
             if ($phone !== null && $phone !== '' && ($existingPhones->has($phone) || isset($seenPhones[$phone]))) {

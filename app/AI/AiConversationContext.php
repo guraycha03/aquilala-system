@@ -52,7 +52,7 @@ final class AiConversationContext
                 ))))
                 : [],
             lastSeason: in_array($data['last_season'] ?? null, ['wet', 'dry'], true) ? $data['last_season'] : null,
-            lastArea: isset($data['last_area']) && is_numeric($data['last_area']) ? (float) $data['last_area'] : null,
+            lastArea: isset($data['last_area']) === true && is_numeric($data['last_area']) === true ? (float) $data['last_area'] : null,
         );
     }
 

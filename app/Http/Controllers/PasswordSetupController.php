@@ -105,7 +105,7 @@ class PasswordSetupController extends Controller
 
         $user = $request->user();
 
-        if (! Hash::check($request->input('current_password'), $user->password)) {
+        if (Hash::check($request->input('current_password'), $user->password) === false) {
             return back()->withErrors(['current_password' => 'The current password you entered is incorrect.'])->withInput();
         }
 

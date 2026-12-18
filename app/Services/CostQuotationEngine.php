@@ -875,14 +875,14 @@ class CostQuotationEngine
         $name = strtolower($product->name);
         $cat  = strtolower($product->category_display_name);
 
-        return str_contains($name, 'urea')
-            || str_contains($name, 'complete')
-            || str_contains($name, 'ammonium')
-            || str_contains($name, 'fertilizer')
-            || str_contains($name, 'mop')
-            || str_contains($name, 'potash')
-            || str_contains($name, 'npk')
-            || str_contains($cat, 'fertilizer');
+        return str_contains($name, 'urea') === true
+            || str_contains($name, 'complete') === true
+            || str_contains($name, 'ammonium') === true
+            || str_contains($name, 'fertilizer') === true
+            || str_contains($name, 'mop') === true
+            || str_contains($name, 'potash') === true
+            || str_contains($name, 'npk') === true
+            || str_contains($cat, 'fertilizer') === true;
     }
 
     /**
@@ -893,12 +893,12 @@ class CostQuotationEngine
         $name = strtolower($product->name);
         $cat  = strtolower($product->category_display_name);
 
-        return str_contains($name, 'fungicide')
-            || str_contains($name, 'pesticide')
-            || str_contains($name, 'insecticide')
-            || str_contains($name, 'herbicide')
-            || str_contains($cat, 'crop protection')
-            || str_contains($cat, 'pesticide');
+        return str_contains($name, 'fungicide') === true
+            || str_contains($name, 'pesticide') === true
+            || str_contains($name, 'insecticide') === true
+            || str_contains($name, 'herbicide') === true
+            || str_contains($cat, 'crop protection') === true
+            || str_contains($cat, 'pesticide') === true;
     }
 
     /**
@@ -909,11 +909,11 @@ class CostQuotationEngine
         $name = strtolower($product->name);
         $cat  = strtolower($product->category_display_name);
 
-        return str_contains($name, 'irrigation')
-            || str_contains($name, 'water fee')
-            || str_contains($name, 'fuel')
-            || str_contains($cat, 'irrigation')
-            || str_contains($cat, 'utility');
+        return str_contains($name, 'irrigation') === true
+            || str_contains($name, 'water fee') === true
+            || str_contains($name, 'fuel') === true
+            || str_contains($cat, 'irrigation') === true
+            || str_contains($cat, 'utility') === true;
     }
 
     /**
@@ -922,9 +922,9 @@ class CostQuotationEngine
     private function isAgriculturalLime(Product $product): bool
     {
         $name = strtolower($product->name);
-        return str_contains($name, 'lime')
-            || str_contains($name, 'agricultural lime')
-            || str_contains($name, 'calcium');
+        return str_contains($name, 'lime') === true
+            || str_contains($name, 'agricultural lime') === true
+            || str_contains($name, 'calcium') === true;
     }
 
     /**
@@ -933,9 +933,9 @@ class CostQuotationEngine
     private function isLimeProduct(string $productName): bool
     {
         $name = strtolower($productName);
-        return str_contains($name, 'lime')
-            || str_contains($name, 'agricultural lime')
-            || str_contains($name, 'calcium');
+        return str_contains($name, 'lime') === true
+            || str_contains($name, 'agricultural lime') === true
+            || str_contains($name, 'calcium') === true;
     }
 
     /**

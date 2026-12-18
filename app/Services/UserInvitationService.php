@@ -356,8 +356,8 @@ return User::create([
 
     private static function isDuplicateKeyError(QueryException $e): bool
     {
-        return str_contains($e->getMessage(), 'Duplicate entry')
-            || str_contains($e->getMessage(), 'UNIQUE constraint failed')
+        return str_contains($e->getMessage(), 'Duplicate entry') === true
+            || str_contains($e->getMessage(), 'UNIQUE constraint failed') === true
             || (int) ($e->errorInfo[1] ?? 0) === 1062;
     }
 }

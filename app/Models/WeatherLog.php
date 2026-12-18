@@ -87,7 +87,7 @@ class WeatherLog extends Model
     /** "Sep 10 – 13, 2026", or "Sep 10, 2026" when it is a single day. */
     public function dateRangeLabel(): string
     {
-        if ($this->end_date === null || $this->end_date->isSameDay($this->start_date)) {
+        if ($this->end_date === null || $this->end_date->isSameDay($this->start_date) === true) {
             return $this->start_date->format('M d, Y');
         }
 

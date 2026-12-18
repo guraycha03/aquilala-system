@@ -255,8 +255,8 @@ class QuotableProductService
 
         $librarySeasons = app(CropLibraryService::class)->forName($crop)['seasons'] ?? ['wet', 'dry'];
 
-        return in_array($season, $this->seasonsFor($product, [$crop]), true)
-            && in_array($season, $librarySeasons, true)
+        return in_array($season, $this->seasonsFor($product, [$crop]), true) === true
+            && in_array($season, $librarySeasons, true) === true
             && app(ProductVarietyService::class)->supports($product, $crop, $varietyKey);
     }
 

@@ -216,7 +216,7 @@ class HarvestInsightService
             $trimmedMessage
         );
 
-        if (is_string($afterGreeting) && trim($afterGreeting) !== '' && preg_replace('/\s+/u', ' ', trim($afterGreeting)) !== preg_replace('/\s+/u', ' ', $trimmedMessage)) {
+        if (is_string($afterGreeting) === true && trim($afterGreeting) !== '' && preg_replace('/\s+/u', ' ', trim($afterGreeting)) !== preg_replace('/\s+/u', ' ', $trimmedMessage)) {
             $greetingPrefix = $this->greetingReplyFlexible($trimmedMessage);
             $message = trim($afterGreeting);
         }
@@ -502,7 +502,7 @@ class HarvestInsightService
                 ? $reply
                 : ($this->llm->available()
                     ? $this->fallbackFor($context, $message)
-                    : (isset($context['farmer_focus'])
+                    : (isset($context['farmer_focus']) === true
                         ? $this->focusFallback($context['farmer_focus'])
                         : ($this->isHarvestDataQuestion($message)
                             ? 'AI is temporarily unavailable right now. Please check your internet connection and try again in a moment.'
@@ -557,35 +557,35 @@ class HarvestInsightService
     {
         $normalized = mb_strtolower(trim((string) preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $message)));
 
-        if (str_contains($normalized, 'gabi')) {
+        if (str_contains($normalized, 'gabi') === true) {
             return 'Magandang gabi! Naririto ako upang tumulong sa mga tala at tanong tungkol sa Aquilala at pagsasaka.';
         }
 
-        if (str_contains($normalized, 'hapon')) {
+        if (str_contains($normalized, 'hapon') === true) {
             return 'Magandang hapon! Naririto ako upang tumulong sa mga tala at tanong tungkol sa Aquilala at pagsasaka.';
         }
 
-        if (str_contains($normalized, 'umaga') || str_contains($normalized, 'magandang')) {
+        if (str_contains($normalized, 'umaga') === true || str_contains($normalized, 'magandang') === true) {
             return 'Magandang umaga! Naririto ako upang tumulong sa mga tala at tanong tungkol sa Aquilala at pagsasaka.';
         }
 
-        if (str_contains($normalized, 'kumusta')) {
+        if (str_contains($normalized, 'kumusta') === true) {
             return 'Mabuti naman, salamat sa pagtatanong. Naririto ako upang tumulong sa Aquilala.';
         }
 
-        if (str_contains($normalized, 'good evening') || str_contains($normalized, 'evening')) {
+        if (str_contains($normalized, 'good evening') === true || str_contains($normalized, 'evening') === true) {
             return 'Good evening! I am here and ready to help you review Aquilala’s records or talk through a farming question.';
         }
 
-        if (str_contains($normalized, 'good afternoon') || str_contains($normalized, 'afternoon')) {
+        if (str_contains($normalized, 'good afternoon') === true || str_contains($normalized, 'afternoon') === true) {
             return 'Good afternoon! I am here and ready to help you review Aquilala’s records or talk through a farming question.';
         }
 
-        if (str_contains($normalized, 'good morning') || str_contains($normalized, 'morning')) {
+        if (str_contains($normalized, 'good morning') === true || str_contains($normalized, 'morning') === true) {
             return 'Good morning! I am here and ready to help you review Aquilala’s records or talk through a farming question.';
         }
 
-        if (str_contains($normalized, 'how are you')) {
+        if (str_contains($normalized, 'how are you') === true) {
             return "I'm doing well, thank you. I am here to help with Aquilala's records and farming questions.";
         }
 
@@ -604,19 +604,19 @@ class HarvestInsightService
     {
         $text = mb_strtolower(trim($message));
 
-        if (str_contains($text, 'good morning')) {
+        if (str_contains($text, 'good morning') === true) {
             return 'Good morning! I’m here and ready to help you review Aquilala’s harvest records or talk through a farming question.';
         }
 
-        if (str_contains($text, 'good afternoon')) {
+        if (str_contains($text, 'good afternoon') === true) {
             return 'Good afternoon! I’m here and ready to help you review Aquilala’s harvest records or talk through a farming question.';
         }
 
-        if (str_contains($text, 'good evening')) {
+        if (str_contains($text, 'good evening') === true) {
             return 'Good evening! I’m here and ready to help you review Aquilala’s harvest records or talk through a farming question.';
         }
 
-        if (str_contains($text, 'how are you')) {
+        if (str_contains($text, 'how are you') === true) {
             return 'I’m doing well, thank you. I’m here to help with Aquilala’s records, farming questions, and anything you would like to look into.';
         }
 
@@ -695,7 +695,7 @@ class HarvestInsightService
         $lower = mb_strtolower(trim($message));
 
         foreach (['magandang', 'kumusta', 'salamat', ' paano ', ' paano', 'tulong', 'tayo', 'ikaw', 'aking', 'ano ang', ' ang ', ' sa ', ' po ', ' po', ' ba ', 'muna', 'talaga'] as $token) {
-            if (str_contains(' ' . $lower . ' ', ' ' . trim($token) . ' ')) {
+            if (str_contains(' ' . $lower . ' ', ' ' . trim($token) . ' ') === true) {
                 return true;
             }
         }
@@ -967,7 +967,7 @@ Keep the answer to three sentences or fewer."],
             $label = (string) ($period['label'] ?? ($year . ' season'));
             $lines[] = '- **' . $label . '**: ' . number_format((int) $period['reports']) . ' reports, '
                 . number_format((float) $period['yield_tons'], 2) . ' MT'
-                . (isset($period['yield_per_ha']) && $period['yield_per_ha'] !== null
+                . (isset($period['yield_per_ha']) === true && $period['yield_per_ha'] !== null
                     ? ' (' . $period['yield_per_ha'] . ' MT/ha)'
                     : '')
                 . '.';
@@ -1163,15 +1163,15 @@ Keep the answer to three sentences or fewer."],
             return 0;
         }
 
-        if (in_array($text, ['tomorrow', 'what day is tomorrow', "what is tomorrow's date"], true)) {
+        if (in_array($text, ['tomorrow', 'what day is tomorrow', "what is tomorrow's date"], true) === true) {
             return 1;
         }
 
-        if (in_array($text, ['yesterday', 'what day was yesterday', "what was yesterday's date"], true)) {
+        if (in_array($text, ['yesterday', 'what day was yesterday', "what was yesterday's date"], true) === true) {
             return -1;
         }
 
-        if (in_array($text, ['the day after tomorrow', 'day after tomorrow'], true)) {
+        if (in_array($text, ['the day after tomorrow', 'day after tomorrow'], true) === true) {
             return 2;
         }
 
@@ -1307,7 +1307,7 @@ Keep the answer to three sentences or fewer."],
      */
     private function fallbackFor(array $context, string $message): string
     {
-        if (isset($context['farmer_focus'])) {
+        if (isset($context['farmer_focus']) === true) {
             return $this->focusFallback($context['farmer_focus']);
         }
 
@@ -1322,7 +1322,7 @@ Keep the answer to three sentences or fewer."],
     {
         $weather = WeatherService::getCurrentWeather();
 
-        if (empty($weather['is_available'])) {
+        if (empty($weather['is_available']) === true) {
             return 'Current weather for **Bulan, Sorsogon** is temporarily unavailable. Please try again in a moment.';
         }
 
@@ -1398,25 +1398,25 @@ Keep the answer to three sentences or fewer."],
         $lower = mb_strtolower(trim($message));
 
         $hasTrigger = str_contains($lower, 'page')
-            || str_contains($lower, 'where')
-            || str_contains($lower, 'find')
-            || str_contains($lower, 'link')
-            || str_contains($lower, 'open')
-            || str_contains($lower, 'navigate')
-            || str_contains($lower, 'menu')
-            || str_contains($lower, 'location')
-            || str_contains($lower, 'go to')
-            || str_contains($lower, 'take me')
-            || str_contains($lower, 'pano')
-            || str_contains($lower, 'paano')
-            || str_contains($lower, 'makikita')
-            || str_contains($lower, 'saan')
-            || str_contains($lower, 'punntahan')
-            || str_contains($lower, 'dark')
-            || str_contains($lower, 'mode')
-            || str_contains($lower, 'theme')
-            || str_contains($lower, 'schedule')
-            || str_contains($lower, 'meeting');
+            || str_contains($lower, 'where') === true
+            || str_contains($lower, 'find') === true
+            || str_contains($lower, 'link') === true
+            || str_contains($lower, 'open') === true
+            || str_contains($lower, 'navigate') === true
+            || str_contains($lower, 'menu') === true
+            || str_contains($lower, 'location') === true
+            || str_contains($lower, 'go to') === true
+            || str_contains($lower, 'take me') === true
+            || str_contains($lower, 'pano') === true
+            || str_contains($lower, 'paano') === true
+            || str_contains($lower, 'makikita') === true
+            || str_contains($lower, 'saan') === true
+            || str_contains($lower, 'punntahan') === true
+            || str_contains($lower, 'dark') === true
+            || str_contains($lower, 'mode') === true
+            || str_contains($lower, 'theme') === true
+            || str_contains($lower, 'schedule') === true
+            || str_contains($lower, 'meeting') === true;
 
         if (! $hasTrigger) {
             return null;
@@ -1441,7 +1441,7 @@ Keep the answer to three sentences or fewer."],
             $labelWords = array_values(array_unique(preg_split('/\s+/u', preg_replace('/[^a-z0-9\s]+/iu', ' ', $labelLower) ?? '') ?: []));
             $extraWords = [];
 
-            if (isset($aliases[$label])) {
+            if (isset($aliases[$label]) === true) {
                 foreach ($aliases[$label] as $alias) {
                     $extraWords = array_merge($extraWords, preg_split('/\s+/u', preg_replace('/[^a-z0-9\s]+/iu', ' ', mb_strtolower($alias)) ?? '') ?: []);
                 }
@@ -1455,7 +1455,7 @@ Keep the answer to three sentences or fewer."],
 
             if ($score === 0) {
                 foreach ($aliases[$label] ?? [] as $alias) {
-                    if (str_contains($lower, mb_strtolower($alias))) {
+                    if (str_contains($lower, mb_strtolower($alias)) === true) {
                         $score = max($score, 2);
                     }
                 }
@@ -1953,7 +1953,7 @@ Keep the answer to three sentences or fewer."],
     {
         $out = [];
 
-        if (in_array('wet', $seasons, true)) {
+        if (in_array('wet', $seasons, true) === true) {
             $habagat = SeasonHelper::getClimateInfo(Carbon::create(2025, 7, 1));
             $amihan  = SeasonHelper::getClimateInfo(Carbon::create(2025, 12, 1));
 
@@ -1966,7 +1966,7 @@ Keep the answer to three sentences or fewer."],
             ];
         }
 
-        if (in_array('dry', $seasons, true)) {
+        if (in_array('dry', $seasons, true) === true) {
             $taginit = SeasonHelper::getClimateInfo(Carbon::create(2025, 3, 1));
             $prep    = SeasonHelper::getClimateInfo(Carbon::create(2025, 5, 1));
 
@@ -2486,7 +2486,7 @@ Keep the answer to three sentences or fewer."],
         $mismatched = $plantings->filter(function (FarmerCrop $crop) {
             $best = $this->crops->infoFor($crop->crop?->name)['best_season'] ?? null;
 
-            if ($best === null || $best === '' || in_array($best, ['Wet & Dry', 'Year-round'], true)) {
+            if ($best === null || $best === '' || in_array($best, ['Wet & Dry', 'Year-round'], true) === true) {
                 return false;
             }
 
@@ -2682,7 +2682,7 @@ Keep the answer to three sentences or fewer."],
         if (preg_match('/\{.*\}/s', $raw, $match) === 1) {
             $decoded = json_decode($match[0], true);
 
-            if (is_array($decoded)) {
+            if (is_array($decoded) === true) {
                 $envelope = $decoded;
             }
         }
@@ -2694,7 +2694,7 @@ Keep the answer to three sentences or fewer."],
             // rather than throwing away a good reply over a label.
             if (is_string($text) === false || trim($text) === '') {
                 foreach ($envelope as $key => $value) {
-                    if (is_string($value) && trim($value) !== '' && in_array($key, ['error', 'errors', 'refusal'], true) === false) {
+                    if (is_string($value) === true && trim($value) !== '' && in_array($key, ['error', 'errors', 'refusal'], true) === false) {
                         $text = $value;
                         break;
                     }
@@ -2848,7 +2848,7 @@ Keep the answer to three sentences or fewer."],
             $lines[] = '- Confirm the logged weather events above against field records before treating any of them as the reason a period moved.';
         }
 
-        if (empty($context['varieties'])) {
+        if (empty($context['varieties']) === true) {
             $lines[] = '- Link crop batches to their harvest reports so variety notes (including flood-tolerant stock) become analysable.';
         } else {
             $lines[] = '- Review the linked variety notes above against the crops that moved most between periods.';

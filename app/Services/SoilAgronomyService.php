@@ -108,7 +108,7 @@ class SoilAgronomyService
         $baseET = round(($etRange['min'] + $etRange['max']) / 2 + random_int(-50, 50) / 100, 2);
         
         // Adjust ET based on current conditions
-        if ($isDaytime && $hourOfDay >= 10 && $hourOfDay <= 15) {
+        if ($isDaytime === true && $hourOfDay >= 10 && $hourOfDay <= 15) {
             $baseET = round(min($etRange['max'], $baseET * 1.3), 2); // Peak ET at midday
         }
         if ($moisture < $moistureRanges['wilting_point']) {

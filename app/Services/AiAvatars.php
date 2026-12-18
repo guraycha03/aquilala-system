@@ -56,7 +56,7 @@ class AiAvatars
      */
     public static function has(string $key): bool
     {
-        return array_key_exists($key, self::all());
+        return array_key_exists($key, self::all()) === true;
     }
 
     /**

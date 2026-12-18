@@ -187,7 +187,7 @@ class NotificationFeed
         // the estimate. If that is no longer true, the notice still leads
         // somewhere true: the demand page that lists the estimate.
         if ($quotation instanceof Quotation
-            && in_array((int) $user->id, $quotation->getInvolvedStoreIds(), true)) {
+            && in_array((int) $user->id, $quotation->getInvolvedStoreIds(), true) === true) {
             return route('store.quotations.show', $quotation);
         }
 

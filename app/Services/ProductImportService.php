@@ -184,18 +184,18 @@ class ProductImportService
             }
         }
 
-        if (isset($extractedUnit) && isset($data['package_unit']) === false) {
+        if (isset($extractedUnit) === true && isset($data['package_unit']) === false) {
             $data['package_unit'] = $extractedUnit;
         }
 
-        if (isset($data['sku'])) {
+        if (isset($data['sku']) === true) {
             $data['sku'] = $this->tidySku($data['sku']);
             $key = Str::lower($data['sku']);
 
             if ($key !== '') {
-                if (isset($skusInFile[$key])) {
+                if (isset($skusInFile[$key]) === true) {
                     $errors['sku'] = 'This SKU is also used on row ' . $skusInFile[$key] . ' of the same file.';
-                } elseif (isset($skusInDb[$key])) {
+                } elseif (isset($skusInDb[$key]) === true) {
                     $errors['sku'] = 'This SKU is already used by a product in your catalog.';
                 }
             }
@@ -215,7 +215,7 @@ class ProductImportService
         $data['stock_quantity'] = $this->toWholeNumber($raw['stock_quantity'] ?? null, 'stock_quantity', $errors);
         $data['reorder_threshold'] = $this->toWholeNumber($raw['reorder_threshold'] ?? null, 'reorder_threshold', $errors);
 
-        if (isset($data['package_unit'])) {
+        if (isset($data['package_unit']) === true) {
             $data['package_unit'] = Product::normalizeUnit($data['package_unit']);
         }
 
@@ -249,7 +249,7 @@ class ProductImportService
 
             // A grade only fills the columns the merchant left blank, the same
             // rule as the trailing measure.
-            if ($data[$field] === null && $grade !== null && isset($grade[$position])) {
+            if ($data[$field] === null && $grade !== null && isset($grade[$position]) === true) {
                 $data[$field] = $grade[$position];
             }
         }
@@ -287,7 +287,7 @@ class ProductImportService
         foreach ($ruleFields as $field) {
             $value = $this->cellToString($raw[$field] ?? '');
             if ($value !== '') {
-                if (in_array($field, ['rule_rate_per_hectare', 'rule_min_rate_per_hectare', 'rule_max_rate_per_hectare'], true)) {
+                if (in_array($field, ['rule_rate_per_hectare', 'rule_min_rate_per_hectare', 'rule_max_rate_per_hectare'], true) === true) {
                     $data[$field] = $this->toNumber($value, $field, $errors);
                 } else {
                     $data[$field] = $value;
@@ -296,12 +296,12 @@ class ProductImportService
         }
 
         // Validate rule season if provided
-        if (isset($data['rule_season']) && in_array($data['rule_season'], ProductFields::SEASONS, true) === false) {
+        if (isset($data['rule_season']) === true && in_array($data['rule_season'], ProductFields::SEASONS, true) === false) {
             $errors['rule_season'] = 'Rule season must be one of: wet, dry, both.';
         }
 
         // Validate rule stage if provided
-        if (isset($data['rule_stage']) && array_key_exists($data['rule_stage'], DecisionFormula::STAGES) === false) {
+        if (isset($data['rule_stage']) === true && array_key_exists($data['rule_stage'], DecisionFormula::STAGES) === false) {
             $errors['rule_stage'] = 'Rule stage must be one of: ' . implode(', ', array_keys(DecisionFormula::STAGES)) . '.';
         }
 
@@ -339,7 +339,7 @@ class ProductImportService
             $source = 'npk';
             $grade = $this->parseNpk($raw['npk']);
         } elseif (! $this->isBlank($raw['nitrogen_percentage'] ?? null)
-            && str_contains((string) $raw['nitrogen_percentage'], '-')) {
+            && str_contains((string) $raw['nitrogen_percentage'], '-') === true) {
             $source = 'nitrogen_percentage';
             $grade = $this->parseNpk($raw['nitrogen_percentage']);
         }
@@ -620,7 +620,7 @@ class ProductImportService
         $fuzzy = $categories->filter(function ($c) use ($needle) {
             $name = Str::lower($c->name);
 
-            return str_contains($name, $needle) || str_contains($needle, $name);
+            return str_contains($name, $needle) === true || str_contains($needle, $name) === true;
         });
 
         if ($fuzzy->count() === 1) {
@@ -726,7 +726,7 @@ class ProductImportService
         $firstLine = (string) fgets($handle, 8192);
         rewind($handle);
 
-        if (str_starts_with($firstLine, "\xEF\xBB\xBF")) {
+        if (str_starts_with($firstLine, "\xEF\xBB\xBF") === true) {
             $firstLine = substr($firstLine, 3);
         }
 
@@ -857,18 +857,18 @@ class ProductImportService
         }
 
         foreach (ProductFields::HEADER_ALIASES as $field => $aliases) {
-            if (in_array($normalized, $aliases, true)) {
+            if (in_array($normalized, $aliases, true) === true) {
                 return $field;
             }
         }
 
         foreach (ProductFields::COMPOSITE_HEADERS as $field => $aliases) {
-            if (in_array($normalized, $aliases, true)) {
+            if (in_array($normalized, $aliases, true) === true) {
                 return $field;
             }
         }
 
-        if (in_array($normalized, ProductFields::IGNORED_IMAGE_HEADERS, true)) {
+        if (in_array($normalized, ProductFields::IGNORED_IMAGE_HEADERS, true) === true) {
             return $normalized;
         }
 
@@ -897,7 +897,7 @@ class ProductImportService
             return '';
         }
 
-        if (is_float($value)) {
+        if (is_float($value) === true) {
             $formatted = rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');
 
             return $formatted === '' || $formatted === '-' ? '0' : $formatted;
@@ -987,7 +987,7 @@ class ProductImportService
 
         $normalized = strtolower(preg_replace('/[\s\-]+/u', '_', $raw));
 
-        if (in_array($normalized, $allowed, true)) {
+        if (in_array($normalized, $allowed, true) === true) {
             return $normalized;
         }
 
@@ -1059,8 +1059,8 @@ class ProductImportService
 
     private function isDuplicateKeyError(QueryException $e): bool
     {
-        return str_contains($e->getMessage(), 'Duplicate entry')
-            || str_contains($e->getMessage(), 'UNIQUE constraint failed')
+        return str_contains($e->getMessage(), 'Duplicate entry') === true
+            || str_contains($e->getMessage(), 'UNIQUE constraint failed') === true
             || (int) ($e->errorInfo[1] ?? 0) === 1062;
     }
 }

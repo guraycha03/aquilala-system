@@ -66,7 +66,7 @@ class AiResponseValidator
         $trustedNames = [];
 
         foreach ($products as $card) {
-            $id = isset($card['id']) ? (int) $card['id'] : null;
+            $id = isset($card['id']) === true ? (int) $card['id'] : null;
 
             if ($id === null) {
                 continue;
