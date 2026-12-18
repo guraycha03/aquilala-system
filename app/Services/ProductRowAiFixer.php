@@ -162,7 +162,7 @@ TEXT;
 
         $decoded = json_decode($content, true);
 
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             // Fall back to the first JSON object in the response.
             if (preg_match('/\{.*\}/s', $content, $m)) {
                 $decoded = json_decode($m[0], true);
@@ -171,7 +171,7 @@ TEXT;
 
         $rows = $decoded['rows'] ?? null;
 
-        if (! is_array($rows)) {
+        if (is_array($rows) === false) {
             return [];
         }
 
@@ -186,21 +186,21 @@ TEXT;
         $corrections = [];
 
         foreach ($rows as $entry) {
-            if (! is_array($entry) || ! isset($entry['row'])) {
+            if (is_array($entry) === false || isset($entry['row']) === false) {
                 continue;
             }
 
             $rowNumber = is_numeric($entry['row']) ? (int) $entry['row'] : null;
             $data = $entry['data'] ?? null;
 
-            if ($rowNumber === null || ! is_array($data)) {
+            if ($rowNumber === null || is_array($data) === false) {
                 continue;
             }
 
             $clean = [];
 
             foreach ($data as $field => $value) {
-                if (! array_key_exists($field, ProductFields::COLUMNS)) {
+                if (array_key_exists($field, ProductFields::COLUMNS) === false) {
                     continue;
                 }
 
@@ -213,7 +213,7 @@ TEXT;
                 }
 
                 if (in_array($field, $numericFields, true)) {
-                    if (! is_numeric($value)) {
+                    if (is_numeric($value) === false) {
                         continue;
                     }
 
@@ -223,7 +223,7 @@ TEXT;
                 }
 
                 if (in_array($field, $wholeFields, true)) {
-                    if (! is_numeric($value)) {
+                    if (is_numeric($value) === false) {
                         continue;
                     }
 

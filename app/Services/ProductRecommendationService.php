@@ -311,7 +311,7 @@ class ProductRecommendationService
             return true;
         }
 
-        return ! empty($reasonData['season_fit'])
+        return empty($reasonData['season_fit']) === false
             && in_array($reasonData['kind'] ?? '', ['seed', 'seedling'], true);
     }
 
@@ -511,7 +511,7 @@ class ProductRecommendationService
         $normalized = Str::lower($name);
 
         return $normalized !== ''
-            && ! in_array($normalized, ['vegetables', 'crops', 'general', 'other'], true);
+            && in_array($normalized, ['vegetables', 'crops', 'general', 'other'], true) === false;
     }
 
     /**

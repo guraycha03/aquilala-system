@@ -258,7 +258,7 @@ class OcrMemberExtractor
 
         foreach ($tokens as $token) {
             $letters = strtolower((string) preg_replace('/[^a-z]/i', '', $token));
-            if ($letters === '' || ! in_array($letters, self::HEADER_WORDS, true)) {
+            if ($letters === '' || in_array($letters, self::HEADER_WORDS, true) === false) {
                 return false;
             }
         }

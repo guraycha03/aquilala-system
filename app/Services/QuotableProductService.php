@@ -59,7 +59,7 @@ class QuotableProductService
         }
 
         $group = $product->top_category_group;
-        if (! in_array($group, self::CATEGORIES, true)) {
+        if (in_array($group, self::CATEGORIES, true) === false) {
             return 'Not a cost-quotation input';
         }
 
@@ -249,7 +249,7 @@ class QuotableProductService
 
         $crop = self::normalizeCrop($cropType);
         $crops = array_map(fn ($name) => self::normalizeCrop($name), $this->compatibleCropsFor($product));
-        if (! in_array($crop, $crops, true)) {
+        if (in_array($crop, $crops, true) === false) {
             return false;
         }
 

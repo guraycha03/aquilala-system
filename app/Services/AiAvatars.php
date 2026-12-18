@@ -66,7 +66,7 @@ class AiAvatars
     {
         $avatars = self::all();
 
-        if (! isset($avatars[$key])) {
+        if (isset($avatars[$key]) === false) {
             $key = self::defaultKey();
         }
 

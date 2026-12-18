@@ -109,7 +109,7 @@ class ProductSearchService
 
         $distinctive = array_values(array_filter(
             $keywords,
-            static fn (string $keyword): bool => ! in_array($keyword, $generic, true)
+            static fn (string $keyword): bool => in_array($keyword, $generic, true) === false
         ));
 
         $required = $distinctive === [] ? $keywords : $distinctive;
@@ -125,7 +125,7 @@ class ProductSearchService
                 ])));
 
                 foreach ($required as $keyword) {
-                    if ($keyword === '' || ! str_contains($haystack, $keyword)) {
+                    if ($keyword === '' || str_contains($haystack, $keyword) === false) {
                         return false;
                     }
                 }
@@ -365,7 +365,7 @@ class ProductSearchService
 
         $keywords = array_values(array_filter(
             array_map(fn ($token) => $this->singularize($this->normalizeKeyword($token)), $tokens),
-            fn ($token) => $token !== '' && mb_strlen($token) > 1 && ! in_array($token, $stopWords, true)
+            fn ($token) => $token !== '' && mb_strlen($token) > 1 && in_array($token, $stopWords, true) === false
         ));
 
         return array_values(array_unique($keywords));
@@ -398,7 +398,7 @@ class ProductSearchService
      */
     private function singularize(string $token): string
     {
-        if (mb_strlen($token) > 3 && str_ends_with($token, 's') && ! str_ends_with($token, 'ss')) {
+        if (mb_strlen($token) > 3 && str_ends_with($token, 's') && str_ends_with($token, 'ss') === false) {
             return mb_substr($token, 0, -1);
         }
 
@@ -459,7 +459,7 @@ class ProductSearchService
         // once, not once per remaining slot.
         for ($position = 0; $position < $deepest && $result->count() < $max; $position++) {
             foreach ($buckets as $bucket) {
-                if (! array_key_exists($position, $bucket)) {
+                if (array_key_exists($position, $bucket) === false) {
                     continue;
                 }
 

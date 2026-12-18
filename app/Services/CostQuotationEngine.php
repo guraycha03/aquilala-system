@@ -101,7 +101,7 @@ class CostQuotationEngine
         $fullPlanSubtotal = $subtotal;
         $deferredItems = [];
         $budgetCeiling = $budgetCap !== null
-            ? round($budgetCap * ($budgetStrict ? self::BUDGET_FLEX_MULTIPLIER : 1), 2)
+            ? round($budgetCap * ($budgetStrict === true ? self::BUDGET_FLEX_MULTIPLIER : 1), 2)
             : null;
         $essentialMinimum = round(array_sum(array_column(
             array_filter($items, fn (array $i) => $i['priority'] !== self::PRIORITY_OPTIONAL),
@@ -112,7 +112,7 @@ class CostQuotationEngine
             $runningSubtotal = 0.0;
             $kept = [];
 
-            if ($budgetStrict) {
+            if ($budgetStrict === true) {
                 $rank = [
                     self::PRIORITY_ESSENTIAL   => 0,
                     self::PRIORITY_SITUATIONAL => 1,
@@ -217,7 +217,7 @@ class CostQuotationEngine
         // "Valid Until" at 3 to 7 days, to protect the farmer and the store
         // from a price that moves; the farmer picks the window.
         $validDays      = (int) ($input['valid_days'] ?? self::DEFAULT_VALID_DAYS);
-        if (! in_array($validDays, self::VALID_DAY_OPTIONS, true)) {
+        if (in_array($validDays, self::VALID_DAY_OPTIONS, true) === false) {
             $validDays = self::DEFAULT_VALID_DAYS;
         }
 
@@ -261,7 +261,7 @@ class CostQuotationEngine
             // The stage schedule, quoted on the line so a farmer can see the
             // rate is split across applications rather than one dumping.
             $stageNote = null;
-            if ($stages && $stages->count() > 1) {
+            if ($stages !== null && $stages->count() > 1) {
                 $parts = $stages
                     ->map(fn (DecisionFormula $f) => rtrim(rtrim(number_format($f->effectiveRate(), 2), '0'), '.') . ' at ' . $f->stageLabel())
                     ->implode(', ');
@@ -271,7 +271,7 @@ class CostQuotationEngine
             // A rate outside its guardrails still quotes the clamped value —
             // say so, so the entry can be corrected at the source.
             $clampNote = null;
-            if ($stages && $stages->contains(fn (DecisionFormula $f) => $f->rateNeedsClamp())) {
+            if ($stages !== null && $stages->contains(fn (DecisionFormula $f) => $f->rateNeedsClamp()) === true) {
                 $clampNote = 'Rate adjusted to the configured safety bounds';
             }
 
@@ -279,14 +279,14 @@ class CostQuotationEngine
             $adjustedQuantity = $baseQuantity;
             $soilAdjustmentNote = null;
 
-            if ($soilType === 'sandy' && $this->isFertilizer($product)) {
+            if ($soilType === 'sandy' && $this->isFertilizer($product) === true) {
                 // Sandy soil: +15% fertilizer due to leaching
                 $adjustedQuantity = round($baseQuantity * 1.15, 2);
                 $soilSurcharge += ($adjustedQuantity - $baseQuantity) * (float) $product->price;
                 $soilAdjustmentNote = 'Sandy soil adjustment: +15% (nutrient leaching)';
             }
 
-            if ($soilType === 'peat' && $this->isAgriculturalLime($product)) {
+            if ($soilType === 'peat' && $this->isAgriculturalLime($product) === true) {
                 // Peat soil: add agricultural lime to balance pH
                 $adjustedQuantity = max($adjustedQuantity, round(0.5 * $landArea, 2)); // 0.5 bags lime per ha
                 $soilAdjustmentNote = 'Peat soil: added agricultural lime for pH balance';
@@ -295,14 +295,14 @@ class CostQuotationEngine
             // ── Weather/Season Adjustments ──
             $weatherNote = null;
 
-            if ($weatherContext === 'typhoon' && $this->isFungicide($product)) {
+            if ($weatherContext === 'typhoon' && $this->isFungicide($product) === true) {
                 // Typhoon: +20% fungicide/pesticide
                 $adjustedQuantity = round($adjustedQuantity * 1.20, 2);
                 $weatherSurcharge += ($adjustedQuantity - $baseQuantity) * (float) $product->price;
                 $weatherNote = 'Typhoon season: +20% fungicide allocation (fungal risk)';
             }
 
-            if ($weatherContext === 'el_nino' && $this->isIrrigation($product)) {
+            if ($weatherContext === 'el_nino' && $this->isIrrigation($product) === true) {
                 // El Niño: add irrigation fuel/water fee
                 $adjustedQuantity = max($adjustedQuantity, round(1.0 * $landArea, 2)); // 1 unit irrigation per ha
                 $weatherNote = 'El Niño: irrigation fuel/water fees applied';
@@ -312,7 +312,7 @@ class CostQuotationEngine
             $unit = strtolower(trim($stages?->first()->unit ?? $product->stock_unit ?? 'piece'));
             $discreteUnits = ['sack', 'sacks', 'bag', 'bags', 'piece', 'pieces', 'unit', 'units', 'carton', 'cartons', 'box', 'boxes', 'pack', 'packs', 'bottle', 'bottles', 'sachet', 'sachets', 'kit', 'kits', 'length', 'lengths', 'set', 'sets'];
 
-            if (in_array($unit, $discreteUnits)) {
+            if (in_array($unit, $discreteUnits) === true) {
                 $adjustedQuantity = (int) ceil($adjustedQuantity);
             }
 
@@ -367,7 +367,7 @@ class CostQuotationEngine
         if ($soilType === 'peat') {
             // Check if lime was already added as a product item
             $hasLimeItem = collect($items)->contains(fn($i) => $this->isLimeProduct($i['product_name']));
-            if (!$hasLimeItem) {
+            if ($hasLimeItem === false) {
                 $soilContingency = round($landArea * 150, 2); // ₱150/ha lime cost estimate
             }
         }
@@ -375,43 +375,12 @@ class CostQuotationEngine
         // ─── 7. Total ──────────────────────────────────────────────
         $grandTotal = round($subtotal + $weatherContingency + $soilContingency, 2);
 
-        // ─── 8. Build Summary ──────────────────────────────────────
-        // Budget outcome, in plain terms for the farmer-facing views:
-        // fitted = everything fits (with room to spare), trimmed = some
-        // optional lines were deferred, in the flexible band = the plan
-        // sits between the stated budget and twice it (fit mode's
-        // allowance), over_budget = past the ceiling, unreachable = not
-        // even twice the budget can start the plan.
-        $budgetStatus = 'none';
-        $shortfall    = null;
-        $budgetLeft   = null;
-        $inFlexBand   = false;
-
-        if ($budgetCap !== null) {
-            if ($budgetStrict && $items === [] && $fullPlanSubtotal > 0) {
-                // Strict mode priced nothing inside the ceiling: the plan's
-                // essentials already start above twice the budget.
-                $budgetStatus = 'unreachable';
-                $shortfall    = round($essentialMinimum - $budgetCeiling, 2);
-            } elseif ($grandTotal > $budgetCeiling) {
-                // Contingencies can push a strict plan past the ceiling;
-                // with the toggle off, the stated cap is the rule.
-                $budgetStatus = 'over_budget';
-                $shortfall    = round($grandTotal - $budgetCeiling, 2);
-            } elseif ($budgetStrict && $grandTotal > $budgetCap) {
-                // The flexible band: over the stated budget, never past
-                // twice it — counted as fitted, with no "left" to claim.
-                $budgetStatus = $deferredItems !== [] ? 'trimmed' : 'fitted';
-                $budgetLeft   = null;
-                $inFlexBand   = true;
-            } elseif ($deferredItems !== []) {
-                $budgetStatus = 'trimmed';
-                $budgetLeft   = round($budgetCap - $grandTotal, 2);
-            } else {
-                $budgetStatus = 'fitted';
-                $budgetLeft   = round($budgetCap - $grandTotal, 2);
-            }
-        }
+        // 8. Build Summary
+        $budgetState = $this->resolveBudgetStatus($budgetCap, $budgetStrict, $items, $fullPlanSubtotal, $grandTotal, $budgetCeiling, $essentialMinimum, $deferredItems);
+        $budgetStatus = $budgetState['budget_status'];
+        $shortfall = $budgetState['shortfall'];
+        $budgetLeft = $budgetState['budget_left'];
+        $inFlexBand = $budgetState['in_flex_band'];
 
         $summary = [
             'land_area'           => $landArea,
@@ -456,6 +425,41 @@ class CostQuotationEngine
      * @param User|null $storeOwner Kept for API compatibility (unused)
      * @return Quotation
      */
+    private function resolveBudgetStatus(?float $budgetCap, bool $budgetStrict, array $items, float $fullPlanSubtotal, float $grandTotal, ?float $budgetCeiling, float $essentialMinimum, array $deferredItems): array
+    {
+        $budgetStatus = 'none';
+        $shortfall = null;
+        $budgetLeft = null;
+        $inFlexBand = false;
+
+        if ($budgetCap !== null) {
+            if ($budgetStrict === true && $items === [] && $fullPlanSubtotal > 0) {
+                $budgetStatus = 'unreachable';
+                $shortfall = round($essentialMinimum - $budgetCeiling, 2);
+            } elseif ($grandTotal > $budgetCeiling) {
+                $budgetStatus = 'over_budget';
+                $shortfall = round($grandTotal - $budgetCeiling, 2);
+            } elseif ($budgetStrict === true && $grandTotal > $budgetCap) {
+                $budgetStatus = $deferredItems !== [] ? 'trimmed' : 'fitted';
+                $budgetLeft = null;
+                $inFlexBand = true;
+            } elseif ($deferredItems !== []) {
+                $budgetStatus = 'trimmed';
+                $budgetLeft = round($budgetCap - $grandTotal, 2);
+            } else {
+                $budgetStatus = 'fitted';
+                $budgetLeft = round($budgetCap - $grandTotal, 2);
+            }
+        }
+
+        return [
+            'budget_status' => $budgetStatus,
+            'shortfall' => $shortfall,
+            'budget_left' => $budgetLeft,
+            'in_flex_band' => $inFlexBand,
+        ];
+    }
+
     public function calculateAndSave(array $input, ?User $farmer = null, ?User $storeOwner = null): Quotation
     {
         $farmer      = $farmer ?? Auth::user();
@@ -539,7 +543,7 @@ class CostQuotationEngine
             'selected_products.*.exists' => 'One or more selected products do not exist.',
         ]);
 
-        if ($validator->fails()) {
+        if ($validator->fails() === true) {
             throw new ValidationException($validator);
         }
     }
@@ -571,7 +575,7 @@ class CostQuotationEngine
     {
         $query = Product::active()->with(['category.parent', 'cropTypes', 'cropVarieties', 'decisionFormulas']);
 
-        if (!empty($selectedIds)) {
+        if (empty($selectedIds) === false) {
             $query->whereIn('id', $selectedIds);
         } else {
             // Auto-detect: find products that have DecisionFormula records for this crop+season
@@ -583,7 +587,7 @@ class CostQuotationEngine
                 ->toArray();
 
             $query->where(function ($products) use ($formulaProductIds, $cropType, $season) {
-                if (! empty($formulaProductIds)) {
+                if (empty($formulaProductIds) === false) {
                     $products->whereIn('products.id', $formulaProductIds);
                 }
 
@@ -595,7 +599,7 @@ class CostQuotationEngine
                 });
             });
 
-            if (empty($formulaProductIds) && ! $query->exists()) {
+            if (empty($formulaProductIds) === true && $query->exists() === false) {
                 // Fallback: match by category name patterns
                 $categoryPatterns = $this->getCategoryPatternsForCrop($cropType);
                 $query = Product::active()->with('category')->whereHas('category', function ($q) use ($categoryPatterns) {
@@ -625,7 +629,7 @@ class CostQuotationEngine
                 'selected_products' => 'One or more selected products are not available for this crop, variety and season.',
             ]);
         }
-        if ($products->isEmpty() && $excludedIds !== []) {
+        if ($products->isEmpty() === true && $excludedIds !== []) {
             throw ValidationException::withMessages([
                 'selected_products' => 'No other products are available for this crop, variety and season. Choose a product or change the crop, variety or season.',
             ]);
@@ -634,7 +638,7 @@ class CostQuotationEngine
         // The farmer picked nothing: suggest the best product for each job
         // instead of every product configured for the crop. Products the
         // farmer chose by hand are never touched — they asked for those.
-        if (empty($selectedIds)) {
+        if (empty($selectedIds) === true) {
             $products = $this->curateAutoSuggestions($products, $cropType, $season);
         }
 
@@ -679,7 +683,7 @@ class CostQuotationEngine
 
             $picked = [];
             foreach ($pickIds as $id) {
-                if (isset($byId[$id])) {
+                if (isset($byId[$id]) === true) {
                     $picked[] = $byId[$id];
                 }
             }
@@ -747,7 +751,7 @@ class CostQuotationEngine
         foreach ($candidates as $candidate) {
             $role = $candidate['role'];
 
-            if (! isset($best[$role]) || $this->candidateBeats($candidate, $best[$role])) {
+            if (isset($best[$role]) === false || $this->candidateBeats($candidate, $best[$role]) === true) {
                 $best[$role] = $candidate;
             }
         }
@@ -779,37 +783,24 @@ class CostQuotationEngine
     private function roleForCategory(string $category): string
     {
         $name = strtolower($category);
+        $map = [
+            'seed' => ['seed', 'seedling', 'planting material'],
+            'fertilizer' => ['fertilizer', 'fertiliser', 'micronutrient', 'nutrient'],
+            'herbicide' => ['herbicide', 'weed'],
+            'fungicide' => ['fungicide', 'fungi', 'disease'],
+            'insecticide' => ['insecticide', 'pesticide', 'insect', 'miticide'],
+            'crop-protection' => ['crop protection', 'pest control'],
+            'irrigation' => ['irrigation'],
+            'tool' => ['tool', 'machinery', 'equipment'],
+            'soil' => ['soil', 'amendment', 'lime'],
+        ];
 
-        if (str_contains($name, 'seed') || str_contains($name, 'seedling') || str_contains($name, 'planting material')) {
-            return 'seed';
-        }
-        if (str_contains($name, 'fertilizer') || str_contains($name, 'fertiliser') || str_contains($name, 'micronutrient') || str_contains($name, 'nutrient')) {
-            return 'fertilizer';
-        }
-        if (str_contains($name, 'herbicide') || str_contains($name, 'weed')) {
-            return 'herbicide';
-        }
-        if (str_contains($name, 'fungicide') || str_contains($name, 'fungi') || str_contains($name, 'disease')) {
-            return 'fungicide';
-        }
-        if (str_contains($name, 'insecticide') || str_contains($name, 'pesticide') || str_contains($name, 'insect') || str_contains($name, 'miticide')) {
-            return 'insecticide';
-        }
-        if (str_contains($name, 'crop protection') || str_contains($name, 'pest control')) {
-            return 'crop-protection';
-        }
-        if (str_contains($name, 'irrigation')) {
-            return 'irrigation';
-        }
-        if (str_contains($name, 'tool') || str_contains($name, 'machinery') || str_contains($name, 'equipment')) {
-            return 'tool';
-        }
-
-        // Soil amendments and everything else keep their own slot: a lime
-        // or organic input is its own job, and an unknown category should
-        // never be silently folded into the wrong one.
-        if (str_contains($name, 'soil') || str_contains($name, 'amendment') || str_contains($name, 'lime')) {
-            return 'soil';
+        foreach ($map as $role => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (str_contains($name, $keyword) === true) {
+                    return $role;
+                }
+            }
         }
 
         return 'other';
@@ -847,12 +838,12 @@ class CostQuotationEngine
 
         // Rice-specific fallbacks
         if ($cropType === 'rice') {
-            if (str_contains($productName, 'inbred')) return 40;   // kg seeds/ha
-            if (str_contains($productName, 'hybrid')) return 20;    // kg seeds/ha
-            if (str_contains($productName, 'urea')) return 3;       // bags/ha
-            if (str_contains($productName, 'complete') || str_contains($categoryName, 'fertilizer')) return 4;
-            if (str_contains($productName, 'mop') || str_contains($productName, 'potash')) return 1;
-            if (str_contains($productName, 'fungicide') || str_contains($productName, 'pesticide')) return 2;
+            if (str_contains($productName, 'inbred') === true) return 40;   // kg seeds/ha
+            if (str_contains($productName, 'hybrid') === true) return 20;    // kg seeds/ha
+            if (str_contains($productName, 'urea') === true) return 3;       // bags/ha
+            if (str_contains($productName, 'complete') === true || str_contains($categoryName, 'fertilizer') === true) return 4;
+            if (str_contains($productName, 'mop') === true || str_contains($productName, 'potash') === true) return 1;
+            if (str_contains($productName, 'fungicide') === true || str_contains($productName, 'pesticide') === true) return 2;
         }
 
         // Default fallback: 1 unit per hectare
@@ -959,11 +950,11 @@ class CostQuotationEngine
      */
     private function priorityFor(Product $product): string
     {
-        if ($this->isAgriculturalLime($product) || $this->isIrrigation($product)) {
+        if ($this->isAgriculturalLime($product) === true || $this->isIrrigation($product) === true) {
             return self::PRIORITY_SITUATIONAL;
         }
 
-        if ($this->isFungicide($product)) {
+        if ($this->isFungicide($product) === true) {
             return self::PRIORITY_OPTIONAL;
         }
 

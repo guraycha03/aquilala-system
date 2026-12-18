@@ -21,7 +21,7 @@ class ProductVarietyService
 
     public function isSeedProduct(Product $product): bool
     {
-        $category = $product->relationLoaded('category')
+        $category = $product->relationLoaded('category') === true
             ? $product->getRelation('category')
             : $product->category()->with('parent')->first();
 
@@ -30,7 +30,7 @@ class ProductVarietyService
 
     public function supports(Product $product, string $cropType, ?string $varietyKey): bool
     {
-        if ($varietyKey === null || ! $this->isSeedProduct($product)) {
+        if ($varietyKey === null || $this->isSeedProduct($product) === false) {
             return true;
         }
 
@@ -54,7 +54,7 @@ class ProductVarietyService
      */
     public function normalizeSelections(array $selections, array $selectedCrops, ?Category $category): array
     {
-        if (! $this->isSeedCategory($category)) {
+        if ($this->isSeedCategory($category) === false) {
             return [];
         }
 
@@ -62,7 +62,7 @@ class ProductVarietyService
         $tags = [];
         foreach ($selections as $cropName => $varietyKeys) {
             $crop = $library->forName((string) $cropName)['name'] ?? null;
-            if ($crop === null || ! in_array($crop, $selectedCrops, true) || ! is_array($varietyKeys)) {
+            if ($crop === null || in_array($crop, $selectedCrops, true) === false || is_array($varietyKeys) === false) {
                 continue;
             }
 
@@ -72,7 +72,7 @@ class ProductVarietyService
                 ->all();
 
             foreach (array_unique($varietyKeys) as $key) {
-                if (is_string($key) && in_array($key, $validKeys, true)) {
+                if (is_string($key) === true && in_array($key, $validKeys, true) === true) {
                     $tags[] = ['crop_type' => $crop, 'variety_key' => $key];
                 }
             }
@@ -93,19 +93,19 @@ class ProductVarietyService
         }
 
         $errors = [];
-        if (! $this->isSeedCategory($category)) {
+        if ($this->isSeedCategory($category) === false) {
             return ['crop_varieties' => 'Only seeds and planting products can have variety restrictions.'];
         }
 
         $library = app(CropLibraryService::class);
         foreach ($selections as $cropName => $varietyKeys) {
             $crop = $library->forName((string) $cropName)['name'] ?? null;
-            if ($crop === null || ! in_array($crop, $selectedCrops, true)) {
+            if ($crop === null || in_array($crop, $selectedCrops, true) === false) {
                 $errors["crop_varieties.{$cropName}"] = 'Choose varieties only for crops selected above.';
 
                 continue;
             }
-            if (! is_array($varietyKeys)) {
+            if (is_array($varietyKeys) === false) {
                 $errors["crop_varieties.{$cropName}"] = 'Select valid varieties for this crop.';
 
                 continue;
@@ -116,7 +116,7 @@ class ProductVarietyService
                 ->reject(fn ($key) => $key === CropLibraryService::GENERAL_VARIETY_KEY)
                 ->all();
             foreach ($varietyKeys as $key) {
-                if (! is_string($key) || ! in_array($key, $validKeys, true)) {
+                if (is_string($key) === false || in_array($key, $validKeys, true) === false) {
                     $errors["crop_varieties.{$cropName}"] = 'Select varieties from the crop library.';
 
                     break;

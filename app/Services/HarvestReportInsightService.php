@@ -125,7 +125,7 @@ class HarvestReportInsightService
                 ]
             );
 
-            if (! is_array($completion)) {
+            if (is_array($completion) === false) {
                 if (! $this->llm->available()) {
                     Log::warning('Harvest report insight is using the report-based guide because no AI provider key is configured.', [
                         'provider' => $this->llm->provider(),
@@ -391,7 +391,7 @@ class HarvestReportInsightService
      */
     private function acceptable(?array $decoded, array $digest): bool
     {
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             return false;
         }
 
@@ -409,12 +409,12 @@ class HarvestReportInsightService
             return false;
         }
 
-        if (! is_array($sections) || count($sections) !== 4) {
+        if (is_array($sections) === false || count($sections) !== 4) {
             return false;
         }
 
         foreach ($sections as $section) {
-            if (! is_array($section)) {
+            if (is_array($section) === false) {
                 return false;
             }
 
@@ -426,7 +426,7 @@ class HarvestReportInsightService
             }
         }
 
-        if (! is_array($takeaways) || count($takeaways) < 2 || count($takeaways) > 4) {
+        if (is_array($takeaways) === false || count($takeaways) < 2 || count($takeaways) > 4) {
             return false;
         }
 
@@ -458,7 +458,7 @@ class HarvestReportInsightService
             return false;
         }
 
-        if ((string) $digest['cost_per_mt'] !== '' && ! str_contains($combined, '₱')) {
+        if ((string) $digest['cost_per_mt'] !== '' && str_contains($combined, '₱') === false) {
             return false;
         }
 
@@ -508,7 +508,7 @@ class HarvestReportInsightService
         }
 
         foreach (array_unique($requiredFigures) as $figure) {
-            if ($figure !== '' && ! str_contains($combined, $figure)) {
+            if ($figure !== '' && str_contains($combined, $figure) === false) {
                 return false;
             }
         }

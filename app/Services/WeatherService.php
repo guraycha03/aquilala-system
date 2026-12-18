@@ -68,7 +68,7 @@ class WeatherService
     {
         $cached = Cache::get(self::CACHE_KEY);
 
-        if (is_array($cached) && !empty($cached['is_available'])) {
+        if (is_array($cached) === true && empty($cached['is_available']) === false) {
             return $cached;
         }
 
@@ -104,14 +104,14 @@ class WeatherService
         // 1) Return a fresh cached snapshot right away — no API round-trip.
         $cached = Cache::get(self::CACHE_KEY);
 
-        if (is_array($cached) && self::isFresh($cached)) {
+        if (is_array($cached) === true && self::isFresh($cached) === true) {
             return $cached;
         }
 
         // 2) The last attempt failed recently — reuse the cached snapshot (or
         //    report unavailable) instead of re-trying on every request.
-        if (Cache::has(self::COOLDOWN_KEY)) {
-            if (is_array($cached)) {
+        if (Cache::has(self::COOLDOWN_KEY) === true) {
+            if (is_array($cached) === true) {
                 $cached['stale'] = true;
 
                 return $cached;
@@ -125,7 +125,7 @@ class WeatherService
         //    failed refresh can still fall back to this snapshot).
         $fresh = self::fetchCurrentWeather();
 
-        if (!empty($fresh['is_available'])) {
+        if (empty($fresh['is_available']) === false) {
             Cache::put(self::CACHE_KEY, $fresh, self::CACHE_STALE_TTL);
 
             return $fresh;
@@ -156,7 +156,7 @@ class WeatherService
         $apiKey = config('services.openweather.key');
 
         // No API key configured? Report unavailable rather than invent data.
-        if (empty($apiKey)) {
+        if (empty($apiKey) === true) {
             return self::unavailable();
         }
 
@@ -168,7 +168,7 @@ class WeatherService
                 'appid' => $apiKey,
             ]);
 
-            if ($response->successful()) {
+            if ($response->successful() === true) {
                 $data = $response->json();
                 $main = $data['main'] ?? [];
                 $weatherCodeData = $data['weather'][0] ?? [];
@@ -179,10 +179,10 @@ class WeatherService
                 $snow = (float) ($data['snow']['1h'] ?? $data['snow']['3h'] ?? 0);
 
                 return [
-                    'temperature'   => isset($main['temp']) ? round((float) $main['temp'], 1) : null,
-                    'feels_like'    => isset($main['feels_like']) ? round((float) $main['feels_like'], 1) : null,
+                    'temperature'   => isset($main['temp']) === true ? round((float) $main['temp'], 1) : null,
+                    'feels_like'    => isset($main['feels_like']) === true ? round((float) $main['feels_like'], 1) : null,
                     'humidity'      => $main['humidity'] ?? null,
-                    'wind_speed'    => isset($data['wind']['speed']) ? round((float) $data['wind']['speed'] * 3.6, 1) : null, // m/s -> km/h
+                    'wind_speed'    => isset($data['wind']['speed']) === true ? round((float) $data['wind']['speed'] * 3.6, 1) : null, // m/s -> km/h
                     'uv_index'      => null, // UV index is not part of the free 2.5 endpoints
                     'rain'          => $rain,
                     'precipitation' => $rain + $snow,
@@ -216,7 +216,7 @@ class WeatherService
      */
     private static function isFresh(array $cached): bool
     {
-        if (empty($cached['is_available'])) {
+        if (empty($cached['is_available']) === true) {
             return false;
         }
 
@@ -239,7 +239,7 @@ class WeatherService
         return Cache::remember('weather_bulan_sorsogon_hourly', self::CACHE_DURATION, function () {
             $apiKey = config('services.openweather.key');
 
-            if (empty($apiKey)) {
+            if (empty($apiKey) === true) {
                 return [];
             }
 
@@ -251,25 +251,25 @@ class WeatherService
                     'appid' => $apiKey,
                 ]);
 
-                if ($response->successful()) {
+                if ($response->successful() === true) {
                     $list = $response->json()['list'] ?? [];
                     $hours = [];
                     $now = now()->timezone(self::TIMEZONE);
 
                     foreach ($list as $item) {
-                        if (!is_array($item) || ($item['dt'] ?? null) === null) {
+                        if (is_array($item) === false || ($item['dt'] ?? null) === null) {
                             continue;
                         }
 
                         $carbonTime = Carbon::createFromTimestamp($item['dt'])->timezone(self::TIMEZONE);
 
                         // Skip past entries.
-                        if ($carbonTime->lt($now->copy()->subHour())) {
+                        if ($carbonTime->lt($now->copy()->subHour()) === true) {
                             continue;
                         }
 
                         // Limit to the next 24 hours of forecast.
-                        if ($carbonTime->gt($now->copy()->addHours(24))) {
+                        if ($carbonTime->gt($now->copy()->addHours(24)) === true) {
                             break;
                         }
 
@@ -282,13 +282,13 @@ class WeatherService
                             'time'              => $carbonTime->format('g A'),
                             'formatted_time'    => $carbonTime->format('H:i'),
                             'hour'              => $carbonTime->hour,
-                            'temperature'       => isset($mainBlock['temp']) ? round((float) $mainBlock['temp'], 1) : null,
+                            'temperature'       => isset($mainBlock['temp']) === true ? round((float) $mainBlock['temp'], 1) : null,
                             'rain_probability'  => round((float) ($item['pop'] ?? 0) * 100, 0), // 0-1 -> %
-                            'temp'              => isset($mainBlock['temp']) ? round((float) $mainBlock['temp'], 1) : null,
+                            'temp'              => isset($mainBlock['temp']) === true ? round((float) $mainBlock['temp'], 1) : null,
                             'rain_prob'         => round((float) ($item['pop'] ?? 0) * 100, 0),
                             'pop'               => round((float) ($item['pop'] ?? 0) * 100, 0),
                             'humidity'          => $mainBlock['humidity'] ?? null,
-                            'wind_speed'        => isset($item['wind']['speed']) ? round((float) $item['wind']['speed'] * 3.6, 1) : null,
+                            'wind_speed'        => isset($item['wind']['speed']) === true ? round((float) $item['wind']['speed'] * 3.6, 1) : null,
                             'uv_index'          => null,
                             'weather_code'      => $weatherCode,
                             'condition'         => self::getWeatherCondition($weatherCode, $weatherMain),
@@ -300,7 +300,7 @@ class WeatherService
                         }
                     }
 
-                    if (!empty($hours)) {
+                    if (empty($hours) === false) {
                         return $hours;
                     }
                 }
@@ -325,7 +325,7 @@ class WeatherService
         $weather = self::getCurrentWeather();
         $hourly = self::getHourlyForecast();
 
-        if (empty($weather['is_available'])) {
+        if (empty($weather['is_available']) === true) {
             return [];
         }
 
@@ -358,7 +358,7 @@ class WeatherService
         }
 
         $maxRainProb = collect($hourly)->max('rain_probability');
-        if (!empty($hourly) && $maxRainProb !== null && $maxRainProb >= 70) {
+        if (empty($hourly) === false && $maxRainProb !== null && $maxRainProb >= 70) {
             $alerts[] = [
                 'type' => 'warning',
                 'severity' => 'moderate',
@@ -371,7 +371,7 @@ class WeatherService
             ];
         }
 
-        if (empty($alerts)) {
+        if (empty($alerts) === true) {
             $alerts[] = [
                 'type' => 'success',
                 'severity' => 'normal',
@@ -400,7 +400,7 @@ class WeatherService
         $weather = self::getCurrentWeather();
         $hourly = self::getHourlyForecast();
 
-        if (empty($weather['is_available']) || empty($hourly)) {
+        if (empty($weather['is_available']) === true || empty($hourly) === true) {
             return 'normal';
         }
 
@@ -474,12 +474,12 @@ class WeatherService
      */
     private static function http(bool $verify = true): \Illuminate\Http\Client\PendingRequest
     {
-        if (! $verify) {
+        if ($verify === false) {
             return Http::timeout(4)->connectTimeout(2)->withoutVerifying();
         }
 
         $cacert = storage_path('certs/cacert.pem');
-        if (is_file($cacert)) {
+        if (is_file($cacert) === true) {
             return Http::timeout(4)->connectTimeout(2)->withOptions(['verify' => $cacert]);
         }
         return Http::timeout(4)->connectTimeout(2);
@@ -499,7 +499,7 @@ class WeatherService
     {
         static $skipVerification = false;
 
-        if (! $skipVerification) {
+        if ($skipVerification === false) {
             try {
                 return self::http()->get($url, $query);
             } catch (\Illuminate\Http\Client\ConnectionException $e) {

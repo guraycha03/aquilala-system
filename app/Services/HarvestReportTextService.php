@@ -129,7 +129,7 @@ class HarvestReportTextService
             return $value;
         }
 
-        if (! is_string($value) || trim($value) === '') {
+        if (is_string($value) === false || trim($value) === '') {
             return null;
         }
 
@@ -199,7 +199,7 @@ class HarvestReportTextService
      */
     private function changeSentence(?array $recent, mixed $change, bool $tl): string
     {
-        if (! is_array($recent) || ! is_numeric($change)) {
+        if (is_array($recent) === false || is_numeric($change) === false) {
             return $tl
                 ? 'Hindi ipinapresenta ang paghahambing ng ani dahil mas mababa sa dalawa ang maihahambing na panahon sa napiling saklaw.'
                 : 'No comparative yield assessment is presented because the selected scope contains fewer than two comparable periods.';

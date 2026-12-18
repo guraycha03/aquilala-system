@@ -243,7 +243,7 @@ class CropService
         foreach ($rows as $cropType => $record) {
             $seasons = $record['seasons'];
 
-            if ($season !== null && ! in_array($season, $seasons, true)) {
+            if ($season !== null && in_array($season, $seasons, true) === false) {
                 continue;
             }
 
@@ -312,7 +312,7 @@ class CropService
 
         $needle = $this->key($text);
 
-        if (! isset($months[$needle])) {
+        if (isset($months[$needle]) === false) {
             return null;
         }
 

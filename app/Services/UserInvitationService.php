@@ -116,7 +116,7 @@ class UserInvitationService
 return User::create([
                 'name' => self::buildFullName($data),
                 'first_name' => trim($data['first_name']),
-                'middle_initial' => ! empty($data['middle_initial']) ? strtoupper(trim($data['middle_initial'])) : null,
+                'middle_initial' => empty($data['middle_initial']) === false ? strtoupper(trim($data['middle_initial'])) : null,
                 'last_name' => trim($data['last_name']),
                 'email' => $email,
                 'phone' => $phone,
@@ -334,7 +334,7 @@ return User::create([
     {
         $digits = preg_replace('/[\s\-\(\)\.]/', '', trim($raw));
 
-        if (! preg_match('/^(\+?63|0)?9\d{9}$/', $digits)) {
+        if (preg_match('/^(\+?63|0)?9\d{9}$/', $digits) !== 1) {
             return null;
         }
 
@@ -347,7 +347,7 @@ return User::create([
         $lastName = ucwords(strtolower(trim(preg_replace('/\s+/', ' ', $data['last_name']))));
 
         $mi = '';
-        if (! empty($data['middle_initial'])) {
+        if (empty($data['middle_initial']) === false) {
             $mi = strtoupper(trim(str_replace('.', '', $data['middle_initial']))).'.';
         }
 

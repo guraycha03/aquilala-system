@@ -112,18 +112,18 @@ class RecommendationExplanationService
             $parts[] = $lead;
         }
 
-        if (! empty($reasonData['season_fit'])) {
+        if (empty($reasonData['season_fit']) === false) {
             $parts[] = $this->seasonSentence($product, $kind, $kindLabel, $crop, $season);
         }
 
         $support = $this->support($product, $reasonCodes, $leadCode, $reasonData, $kindLabel);
-        if ($support !== '' && ! in_array($support, $parts, true)) {
+        if ($support !== '' && in_array($support, $parts, true) === false) {
             $parts[] = $support;
         }
 
         if (count($parts) < 3) {
             $advice = $this->advice($product, $kind);
-            if ($advice !== '' && ! in_array($advice, $parts, true)) {
+            if ($advice !== '' && in_array($advice, $parts, true) === false) {
                 $parts[] = $advice;
             }
         }
@@ -287,7 +287,7 @@ class RecommendationExplanationService
             ], ['{method}' => $method !== '' ? $method : $timing]);
         }
 
-        if (in_array('stage_rule', $reasonCodes, true) && ! empty($reasonData['formula_stage'])) {
+        if (in_array('stage_rule', $reasonCodes, true) && empty($reasonData['formula_stage']) === false) {
             $stage = str_replace('_', ' ', (string) $reasonData['formula_stage']);
 
             return $this->line($product, 'support|stage', [

@@ -363,7 +363,7 @@ class RiceVarietyImportService
         $leaf = array_pop($parts);
         $ref = &$extras;
         foreach ($parts as $part) {
-            if (! isset($ref[$part]) || ! is_array($ref[$part])) {
+            if (isset($ref[$part]) === false || is_array($ref[$part]) === false) {
                 $ref[$part] = [];
             }
             $ref = &$ref[$part];
@@ -396,7 +396,7 @@ class RiceVarietyImportService
         $number = is_numeric($raw) ? (float) $raw : (float) str_replace(',', '', trim((string) $raw));
 
         return match ($field) {
-            'year_approved', 'maturity_days' => $number == (int) $number ? (int) $number : (int) round($number),
+            'year_approved', 'maturity_days' => (float) $number === (float) (int) $number ? (int) $number : (int) round($number),
             'target_yield_kg_ha' => $this->isInTons($header) ? $number * 1000 : round($number, 2),
             default => is_string($raw) ? trim($raw) : $raw,
         };
@@ -413,7 +413,7 @@ class RiceVarietyImportService
      */
     protected function upsert(array $data): RiceVariety
     {
-        if (! empty($data['registration_number']) && ! empty($data['variety_name'])) {
+        if (empty($data['registration_number']) === false && empty($data['variety_name']) === false) {
             return RiceVariety::updateOrCreate(
                 [
                     'registration_number' => $data['registration_number'],
@@ -423,7 +423,7 @@ class RiceVarietyImportService
             );
         }
 
-        if (! empty($data['variety_name'])) {
+        if (empty($data['variety_name']) === false) {
             $model = RiceVariety::where('variety_name', $data['variety_name'])->first();
 
             if ($model === null) {

@@ -59,13 +59,13 @@ class CropLibraryService
      */
     public function sourceForEntry(array $entry): string
     {
-        if (! empty($entry['source'])) {
+        if (empty($entry['source']) === false) {
             return (string) $entry['source'];
         }
 
         $category = $this->categorySource($entry);
 
-        return is_array($category) ? (string) ($category['text'] ?? $this->source()) : (string) $category;
+        return is_array($category) === true ? (string) ($category['text'] ?? $this->source()) : (string) $category;
     }
 
     /**
@@ -85,12 +85,12 @@ class CropLibraryService
      */
     public function sourceUrlForEntry(array $entry): string
     {
-        if (! empty($entry['source_url'])) {
+        if (empty($entry['source_url']) === false) {
             return (string) $entry['source_url'];
         }
 
         $category = $this->categorySource($entry);
-        if (is_array($category) && ! empty($category['url'])) {
+        if (is_array($category) === true && empty($category['url']) === false) {
             return (string) $category['url'];
         }
 
@@ -132,7 +132,7 @@ class CropLibraryService
     {
         $byKey = [];
         foreach ($this->all() as $entry) {
-            if (empty($entry['name'])) {
+            if (empty($entry['name']) === true) {
                 continue;
             }
             $key = $this->key($entry['name']);
@@ -260,15 +260,15 @@ class CropLibraryService
         }
 
         foreach ((array) ($entry['varieties'] ?? []) as $variety) {
-            if (empty($variety['name'])) {
+            if (empty($variety['name']) === true) {
                 continue;
             }
             $options[] = [
                 'key' => (string) ($variety['key'] ?? $this->key($variety['name'])),
                 'name' => (string) $variety['name'],
                 'note' => $variety['note'] ?? null,
-                'maturity_days' => isset($variety['maturity_days']) ? (int) $variety['maturity_days'] : null,
-                'yield_kg_ha' => isset($variety['yield_kg_ha']) ? (float) $variety['yield_kg_ha'] : null,
+                'maturity_days' => isset($variety['maturity_days']) === true ? (int) $variety['maturity_days'] : null,
+                'yield_kg_ha' => isset($variety['yield_kg_ha']) === true ? (float) $variety['yield_kg_ha'] : null,
             ];
         }
 
@@ -320,7 +320,7 @@ class CropLibraryService
         foreach ($this->all() as $entry) {
             $varietyDetails = [];
             foreach ((array) ($entry['varieties'] ?? []) as $variety) {
-                if (! is_array($variety)) {
+                if (is_array($variety) === false) {
                     $variety = ['name' => (string) $variety];
                 }
 
@@ -328,8 +328,8 @@ class CropLibraryService
                     'name' => $variety['name'] ?? null,
                     'note' => $variety['note'] ?? null,
                     'appearance' => $variety['appearance'] ?? null,
-                    'maturity_days' => isset($variety['maturity_days']) ? (int) $variety['maturity_days'] : null,
-                    'yield_kg_ha' => isset($variety['yield_kg_ha']) ? (int) $variety['yield_kg_ha'] : null,
+                    'maturity_days' => isset($variety['maturity_days']) === true ? (int) $variety['maturity_days'] : null,
+                    'yield_kg_ha' => isset($variety['yield_kg_ha']) === true ? (int) $variety['yield_kg_ha'] : null,
                 ], static fn ($value) => $value !== null && $value !== '');
             }
 
@@ -342,7 +342,7 @@ class CropLibraryService
 
             $sources = [];
             foreach ((array) ($entry['sources'] ?? []) as $source) {
-                if (is_string($source)) {
+                if (is_string($source) === true) {
                     $sources[] = ['label' => $source];
 
                     continue;
@@ -372,7 +372,7 @@ class CropLibraryService
                 'image' => $entry['image'] ?? null,
                 'featured' => (bool) ($entry['featured'] ?? false),
                 'planting_method' => $entry['growing']['method'] ?? null,
-                'days_to_harvest' => $entry['harvest']['days'] ?? ($entry['maturity_days'] ? $entry['maturity_days'].' days' : null),
+                'days_to_harvest' => $entry['harvest']['days'] ?? (empty($entry['maturity_days']) === false ? $entry['maturity_days'].' days' : null),
                 'best_season' => $this->seasonLabel((array) ($entry['seasons'] ?? [])),
                 'planting_window' => $entry['planting_window'] ?? null,
                 'soil_type' => $entry['growing']['soil'] ?? null,
@@ -404,13 +404,13 @@ class CropLibraryService
             'name' => $entry['name'],
             'days_to_harvest' => $entry['harvest']['days'] ?? null,
             'harvest_note' => $entry['harvest']['note'] ?? null,
-            'maturity_days' => isset($entry['maturity_days']) ? (int) $entry['maturity_days'] : null,
+            'maturity_days' => isset($entry['maturity_days']) === true ? (int) $entry['maturity_days'] : null,
             'planting_window' => $entry['planting_window'] ?? null,
             'spacing' => $entry['growing']['spacing'] ?? null,
             'method' => $entry['growing']['method'] ?? null,
             'soil' => $entry['growing']['soil'] ?? null,
             'water' => $entry['growing']['water'] ?? null,
-            'yield_per_ha' => isset($entry['default_yield_per_ha']) ? (float) $entry['default_yield_per_ha'] : null,
+            'yield_per_ha' => isset($entry['default_yield_per_ha']) === true ? (float) $entry['default_yield_per_ha'] : null,
             'yield_unit' => $entry['yield_unit'] ?? config('crop_library.defaults.yield_unit', 'kg'),
             'best_season' => $this->seasonLabel((array) ($entry['seasons'] ?? [])),
             'source' => $this->sourceForEntry($entry),

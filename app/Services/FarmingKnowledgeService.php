@@ -32,7 +32,7 @@ class FarmingKnowledgeService
         $crops = app(CropLibraryService::class)->all();
 
         return collect($crops)
-            ->filter(fn ($crop) => is_array($crop) && ! empty($crop['name']))
+            ->filter(fn ($crop) => is_array($crop) && empty($crop['name']) === false)
             ->keyBy(fn ($crop) => $this->key($crop['name']))
             ->all();
     }

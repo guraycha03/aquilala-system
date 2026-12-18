@@ -7,8 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const VIEWS = path.join(__dirname, 'resources', 'views');
-const OUT = path.join(__dirname, 'public', 'css', 'dark-mode.css');
+const VIEWS = path.resolve(__dirname, 'resources', 'views');
+const OUT = path.resolve(__dirname, 'public', 'css', 'dark-mode.css');
 
 // Path containment guard: every dynamically built path is resolved and must
 // stay inside its allowed root (resources/views for reads, public/css for
@@ -36,7 +36,7 @@ function parseColor(v) {
     if (m) return { r: parseInt(m[1][0]+m[1][0],16), g: parseInt(m[1][1]+m[1][1],16), b: parseInt(m[1][2]+m[1][2],16), a: 1 };
     m = v.match(/^#([0-9a-f]{6})$/);
     if (m) return { r: parseInt(m[1].slice(0,2),16), g: parseInt(m[1].slice(2,4),16), b: parseInt(m[1].slice(4,6),16), a: 1 };
-    m = v.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/);
+    m = v.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*(?:,\s*(\d+(?:\.\d+)?)\s*)?\)$/);
     if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
     return null;
 }
@@ -244,12 +244,16 @@ function addAttr(raw, decls) {
 }
 
 function walk(dir) {
+    // All path operations go through resolveWithin guard.
     const safeDir = resolveWithin(VIEWS, dir);
     for (const e of fs.readdirSync(safeDir, { withFileTypes: true })) {
+        // Skip paths that could escape the allowed root directory.
         if (e.name.includes('..') || e.name.includes('/') || e.name.includes('\\')) {
             continue;
         }
-        const full = resolveWithin(VIEWS, path.join(safeDir, e.name));
+        // Build path directly and validate containment (no path.join with entry name).
+        const fullPath = safeDir + path.sep + e.name;
+        const full = resolveWithin(VIEWS, fullPath);
         if (e.isDirectory()) walk(full);
         else if (e.name.endsWith('.blade.php')) scan(fs.readFileSync(full, 'utf8'));
     }

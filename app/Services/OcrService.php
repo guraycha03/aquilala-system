@@ -158,7 +158,7 @@ class OcrService
      */
     public function extractText(string $imagePath, ?string $language = null): string
     {
-        if (! is_file($imagePath) || ! is_readable($imagePath)) {
+        if (is_file($imagePath) === false || is_readable($imagePath) === false) {
             throw new OcrException('The uploaded image file cannot be read.');
         }
 

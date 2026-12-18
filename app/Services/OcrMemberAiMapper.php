@@ -168,19 +168,19 @@ PROMPT;
 
         $decoded = json_decode($content, true);
 
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             if (preg_match('/\{.*\}/s', $content, $match)) {
                 $decoded = json_decode($match[0], true);
             }
 
-            if (! is_array($decoded)) {
+            if (is_array($decoded) === false) {
                 return [];
             }
         }
 
         $rows = $decoded['rows'] ?? null;
 
-        if (! is_array($rows)) {
+        if (is_array($rows) === false) {
             return [];
         }
 

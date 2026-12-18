@@ -107,7 +107,7 @@ class ProductImportService
             $row = [];
 
             foreach ($fields as $index => $field) {
-                if ($field === null || ! isset($cells[$index])) {
+                if ($field === null || isset($cells[$index]) === false) {
                     continue;
                 }
 
@@ -184,7 +184,7 @@ class ProductImportService
             }
         }
 
-        if (isset($extractedUnit) && ! isset($data['package_unit'])) {
+        if (isset($extractedUnit) && isset($data['package_unit']) === false) {
             $data['package_unit'] = $extractedUnit;
         }
 
@@ -296,12 +296,12 @@ class ProductImportService
         }
 
         // Validate rule season if provided
-        if (isset($data['rule_season']) && ! in_array($data['rule_season'], ProductFields::SEASONS, true)) {
+        if (isset($data['rule_season']) && in_array($data['rule_season'], ProductFields::SEASONS, true) === false) {
             $errors['rule_season'] = 'Rule season must be one of: wet, dry, both.';
         }
 
         // Validate rule stage if provided
-        if (isset($data['rule_stage']) && ! array_key_exists($data['rule_stage'], DecisionFormula::STAGES)) {
+        if (isset($data['rule_stage']) && array_key_exists($data['rule_stage'], DecisionFormula::STAGES) === false) {
             $errors['rule_stage'] = 'Rule stage must be one of: ' . implode(', ', array_keys(DecisionFormula::STAGES)) . '.';
         }
 
@@ -579,7 +579,7 @@ class ProductImportService
         $nameRaw = $this->cellToString($raw['category'] ?? '');
 
         if ($idRaw !== '') {
-            if (! preg_match('/^\d+$/', $idRaw)) {
+            if (preg_match('/^\d+$/', $idRaw) !== 1) {
                 return [
                     'id' => null,
                     'label' => $nameRaw,
@@ -698,7 +698,7 @@ class ProductImportService
 
         // "#" delimits the pattern because the separator class itself contains
         // a slash: "14-14-14", "14/14/14" and "14,14,14" are all accepted.
-        if ($value === '' || ! preg_match('#^(\d+(?:\.\d+)?)\s*[-/,]\s*(\d+(?:\.\d+)?)\s*[-/,]\s*(\d+(?:\.\d+)?)$#u', $value, $m)) {
+        if ($value === '' || preg_match('#^(\d+(?:\.\d+)?)\s*[-/,]\s*(\d+(?:\.\d+)?)\s*[-/,]\s*(\d+(?:\.\d+)?)$#u', $value, $m) !== 1) {
             return null;
         }
 
@@ -916,7 +916,7 @@ class ProductImportService
 
         $normalized = $this->stripNumberFormatting($raw);
 
-        if ($normalized === '' || ! is_numeric($normalized)) {
+        if ($normalized === '' || is_numeric($normalized) === false) {
             $errors[$field] ??= $field === 'package_size'
                 ? 'The package size must be a number.'
                 : ucfirst(str_replace('_', ' ', $field)) . ' must be a number.';

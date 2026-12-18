@@ -336,7 +336,7 @@ class HarvestInsightService
 
         $context = $this->context();
 
-        if (! isset($context)) {
+        if (isset($context) === false) {
             $context = $this->context();
         }
 
@@ -644,7 +644,7 @@ class HarvestInsightService
         }
 
         foreach ($tokens as $token) {
-            if (! in_array($token, $allowed, true)) {
+            if (in_array($token, $allowed, true) === false) {
                 return false;
             }
         }
@@ -1074,7 +1074,7 @@ Keep the answer to three sentences or fewer."],
 
         $parsed = $this->parseRequestedMonth($message);
 
-        if ($parsed !== null && ! preg_match('/\b(?:today|yesterday|week)\b/u', $lower) === 1) {
+        if ($parsed !== null && preg_match('/\b(?:today|yesterday|week)\b/u', $lower) !== 1) {
             [$month, $year] = $parsed;
             $start = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->startOfMonth();
             $end = $start->copy()->addMonth();
@@ -1204,11 +1204,11 @@ Keep the answer to three sentences or fewer."],
             'ages'     => 'age',
         ]);
 
-        if (! preg_match('/\bmembers?\b/u', $text) && ! preg_match('/\b(?:many|count|number)\b/u', $text)) {
+        if (preg_match('/\bmembers?\b/u', $text) !== 1 && preg_match('/\b(?:many|count|number)\b/u', $text) !== 1) {
             return null;
         }
 
-        if (! preg_match('/\b(?:age|aged|years?)\b/u', $text)) {
+        if (preg_match('/\b(?:age|aged|years?)\b/u', $text) !== 1) {
             return null;
         }
 
@@ -2692,16 +2692,16 @@ Keep the answer to three sentences or fewer."],
 
             // The model named the key something else — take its single answer
             // rather than throwing away a good reply over a label.
-            if (! is_string($text) || trim($text) === '') {
+            if (is_string($text) === false || trim($text) === '') {
                 foreach ($envelope as $key => $value) {
-                    if (is_string($value) && trim($value) !== '' && ! in_array($key, ['error', 'errors', 'refusal'], true)) {
+                    if (is_string($value) && trim($value) !== '' && in_array($key, ['error', 'errors', 'refusal'], true) === false) {
                         $text = $value;
                         break;
                     }
                 }
             }
 
-            if (! is_string($text) || trim($text) === '') {
+            if (is_string($text) === false || trim($text) === '') {
                 return null;
             }
         } else {

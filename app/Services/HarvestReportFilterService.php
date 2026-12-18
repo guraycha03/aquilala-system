@@ -38,7 +38,7 @@ class HarvestReportFilterService
         if ($crop !== '') {
             $query->where('crop_type', $crop);
         }
-        if (in_array($season, ['wet', 'dry'], true)) {
+        if (in_array($season, ['wet', 'dry'], true) === true) {
             $query->where('season', $season);
         }
         if ($farmer !== '') {
@@ -47,27 +47,27 @@ class HarvestReportFilterService
             $query->where(function ($q) use ($farmer, $memberIds) {
                 $q->whereHas('farmer', fn ($fq) => $fq->where('name', $farmer));
 
-                if ($memberIds->isNotEmpty()) {
+                if ($memberIds->isNotEmpty() === true) {
                     $q->orWhereIn('member_id', $memberIds);
                 }
             });
         }
-        if ($year !== '' && $year !== 'all' && ctype_digit($year)) {
+        if ($year !== '' && $year !== 'all' && ctype_digit($year) === true) {
             $query->whereYear('harvest_date', (int) $year);
         }
-        if ($month !== '' && $month !== 'all' && ctype_digit($month)) {
+        if ($month !== '' && $month !== 'all' && ctype_digit($month) === true) {
             $query->whereMonth('harvest_date', (int) $month);
         }
 
         // The studio uses multi-select year/crop tiles. An empty selection
         // means "all", so it deliberately adds no constraint.
         $years = $filters['years'] ?? [];
-        if (is_array($years) && $years !== []) {
+        if (is_array($years) === true && $years !== []) {
             // SQLite/MySQL both accept a YEAR() comparison through whereYear
             // only one at a time, so build an OR group for the selected years.
             $query->where(function ($q) use ($years) {
                 foreach ($years as $selectedYear) {
-                    if (ctype_digit((string) $selectedYear)) {
+                    if (ctype_digit((string) $selectedYear) === true) {
                         $q->orWhereYear('harvest_date', (int) $selectedYear);
                     }
                 }
@@ -75,7 +75,7 @@ class HarvestReportFilterService
         }
 
         $crops = $filters['crops'] ?? [];
-        if (is_array($crops) && $crops !== []) {
+        if (is_array($crops) === true && $crops !== []) {
             $query->whereIn('crop_type', array_values(array_filter(
                 array_map('strval', $crops),
                 fn (string $value) => $value !== ''
@@ -94,8 +94,8 @@ class HarvestReportFilterService
     {
         $filters = $this->clean($input);
 
-        if (array_key_exists('years', $input)) {
-            $years = is_array($input['years']) ? $input['years'] : [];
+        if (array_key_exists('years', $input) === true) {
+            $years = is_array($input['years']) === true ? $input['years'] : [];
             $years = array_values(array_filter(
                 array_map('strval', $years),
                 fn (string $year) => ctype_digit($year)
@@ -107,8 +107,8 @@ class HarvestReportFilterService
             }
         }
 
-        if (array_key_exists('crops', $input)) {
-            $crops = is_array($input['crops']) ? $input['crops'] : [];
+        if (array_key_exists('crops', $input) === true) {
+            $crops = is_array($input['crops']) === true ? $input['crops'] : [];
             $crops = array_values(array_filter(
                 array_map('trim', array_map('strval', $crops)),
                 fn (string $crop) => $crop !== '' && $crop !== 'all'

@@ -184,7 +184,7 @@ class SeasonHelper
 
         $weatherDesc = match (true) {
             $month >= 2 && $month <= 4 => 'High temperatures, very low rainfall. Requires irrigation for crops.',
-            $month == 5                => 'End of dry season, increasing humidity, sporadic pre-monsoon rains.',
+            $month === 5               => 'End of dry season, increasing humidity, sporadic pre-monsoon rains.',
             default                    => 'Dry weather conditions.',
         };
 
