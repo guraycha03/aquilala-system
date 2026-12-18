@@ -32,7 +32,7 @@ class PushService
     public static function available(): bool
     {
         try {
-            return class_exists(WebPush::class)
+            return class_exists(WebPush::class) === true
                 && filled(config('push.vapid_public_key')) === true
                 && filled(config('push.vapid_private_key')) === true;
         } catch (\Throwable) {

@@ -112,7 +112,7 @@ class ProductImageResizer
     {
         $absolute = Storage::disk('public')->path($path);
 
-        if (! is_file($absolute)) {
+        if (is_file($absolute) === false) {
             return null;
         }
 
@@ -152,7 +152,7 @@ class ProductImageResizer
             return [null, null];
         }
 
-        if ($source === '' || ! is_file($source)) {
+        if ($source === '' || is_file($source) === false) {
             return [null, null];
         }
 
@@ -167,7 +167,7 @@ class ProductImageResizer
             return [null, null]; // Never touch (possibly animated) GIFs.
         }
 
-        if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+        if (in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) === false) {
             return [null, null]; // No encoder for it — store the original.
         }
 

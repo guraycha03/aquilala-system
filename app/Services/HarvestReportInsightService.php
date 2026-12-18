@@ -126,7 +126,7 @@ class HarvestReportInsightService
             );
 
             if (is_array($completion) === false) {
-                if (! $this->llm->available()) {
+                if ($this->llm->available() === false) {
                     Log::warning('Harvest report insight is using the report-based guide because no AI provider key is configured.', [
                         'provider' => $this->llm->provider(),
                     ]);

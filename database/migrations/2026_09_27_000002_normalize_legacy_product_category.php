@@ -26,7 +26,7 @@ return new class extends Migration
             ->each(function ($product) use ($categories, &$updated) {
                 $category = $categories->get($product->category_id);
 
-                if (! $category) {
+                if ($category === null) {
                     return;
                 }
 

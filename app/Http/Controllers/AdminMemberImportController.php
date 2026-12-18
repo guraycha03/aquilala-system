@@ -217,7 +217,7 @@ class AdminMemberImportController extends Controller
         // A fresh upload replaces any earlier preview in this session — its
         // staged copy must not linger in the archive staging directory.
         $previous = session(self::SESSION_KEY);
-        if (is_array($previous)) {
+        if (is_array($previous) === true) {
             ImportUploadVault::discard($previous['staged_path'] ?? null);
         }
 
@@ -250,7 +250,7 @@ class AdminMemberImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import) || ($import['source'] ?? 'file') !== 'file'
+        if (is_array($import) === false || ($import['source'] ?? 'file') !== 'file'
             || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.members.import')
                 ->with('error', 'The import session has expired. Please upload the file again.');
@@ -259,13 +259,13 @@ class AdminMemberImportController extends Controller
         $edits = [];
 
         foreach ((array) $request->input('rows', []) as $entry) {
-            if (! is_array($entry)) {
+            if (is_array($entry) === false) {
                 continue;
             }
 
             $key = trim((string) ($entry['__row'] ?? ''));
 
-            if ($key !== '' && ! isset($edits[$key])) {
+            if ($key !== '' && isset($edits[$key]) === false) {
                 $edits[$key] = $entry;
             }
         }
@@ -328,13 +328,13 @@ class AdminMemberImportController extends Controller
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension());
 
-        if (! in_array($extension, self::ALLOWED_OCR_EXTENSIONS, true)) {
+        if (in_array($extension, self::ALLOWED_OCR_EXTENSIONS, true) === false) {
             return back()
                 ->with('error', 'Unsupported image type. Upload a .jpg, .jpeg, or .png scanned document.')
                 ->withInput();
         }
 
-        if (! $this->isValidOcrImage($file)) {
+        if ($this->isValidOcrImage($file) === false) {
             return back()
                 ->with('error', 'The uploaded file is not a valid JPG or PNG image. Use the Excel/CSV option for non-image files.')
                 ->withInput();
@@ -342,7 +342,7 @@ class AdminMemberImportController extends Controller
 
         $ocr = app(OcrService::class);
 
-        if (! $ocr->isAvailable()) {
+        if ($ocr->isAvailable() === false) {
             Log::warning('OCR skipped: Tesseract or its language data is not available.', [
                 'configured_path' => $ocr->binaryPath(),
                 'tessdata_path' => $ocr->tessdataPath(),
@@ -426,7 +426,7 @@ class AdminMemberImportController extends Controller
         // Replacing whatever the session held before (an earlier scan or a
         // spreadsheet preview) — its staged copy must not linger.
         $previous = session(self::SESSION_KEY);
-        if (is_array($previous)) {
+        if (is_array($previous) === true) {
             ImportUploadVault::discard($previous['staged_path'] ?? null);
         }
 
@@ -456,7 +456,7 @@ class AdminMemberImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import) || ($import['source'] ?? 'file') !== 'ocr'
+        if (is_array($import) === false || ($import['source'] ?? 'file') !== 'ocr'
             || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.members.import')
                 ->with('error', 'The OCR review session has expired. Please scan the document again.');
@@ -464,14 +464,14 @@ class AdminMemberImportController extends Controller
 
         $posted = $request->input('rows', []);
 
-        if (! is_array($posted) || $posted === []) {
+        if (is_array($posted) === false || $posted === []) {
             return redirect()->route('admin.members.import')
                 ->with('error', 'There is nothing to re-check.');
         }
 
         $rebuilt = $this->rebuildOcrRows($posted, $import);
 
-        if (isset($rebuilt['error'])) {
+        if (isset($rebuilt['error']) === true) {
             return redirect()->route('admin.members.import')
                 ->with('error', $rebuilt['error'])->withInput(['token' => $import['token']]);
         }
@@ -514,7 +514,7 @@ class AdminMemberImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import) || ($import['source'] ?? 'file') !== 'ocr'
+        if (is_array($import) === false || ($import['source'] ?? 'file') !== 'ocr'
             || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.members.import')
                 ->with('error', 'The OCR review session has expired. Please scan the document again.');
@@ -528,10 +528,10 @@ class AdminMemberImportController extends Controller
         // never the stale ones the scan produced.
         $posted = $request->input('rows');
 
-        if (is_array($posted) && $posted !== []) {
+        if (is_array($posted) === true && $posted !== []) {
             $rebuilt = $this->rebuildOcrRows($posted, $import);
 
-            if (isset($rebuilt['error'])) {
+            if (isset($rebuilt['error']) === true) {
                 return back()
                     ->with('error', $rebuilt['error'])
                     ->withInput(['token' => $import['token']]);
@@ -546,7 +546,7 @@ class AdminMemberImportController extends Controller
             $import['rows'],
             fn (array $row) => ($row['_source'] ?? 'file') === 'ocr'
                 && $row['issues'] === []
-                && in_array((string) $row['_row'], $approvedIndexes, true)
+                && in_array((string) $row['_row'], $approvedIndexes, true) === true
         ));
 
         if (count($validRows) > self::MAX_BATCH) {
@@ -609,7 +609,7 @@ class AdminMemberImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import) || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
+        if (is_array($import) === false || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.members.import')
                 ->with('error', 'The import session has expired. Please upload the file again.');
         }
@@ -671,7 +671,7 @@ class AdminMemberImportController extends Controller
         // Nothing was imported, so the parked upload goes with it.
         $import = session(self::SESSION_KEY);
 
-        if (is_array($import)) {
+        if (is_array($import) === true) {
             ImportUploadVault::discard($import['staged_path'] ?? null);
         }
 
@@ -744,14 +744,14 @@ class AdminMemberImportController extends Controller
     {
         $path = $file->getRealPath();
 
-        if (! is_string($path) || ! is_file($path)) {
+        if (is_string($path) === false || is_file($path) === false) {
             return false;
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($path);
 
-        return in_array((string) $mime, self::OCR_IMAGE_MIMES, true);
+        return in_array((string) $mime, self::OCR_IMAGE_MIMES, true) === true;
     }
 
     private function readRawRows(string $path, string $extension): array
@@ -783,7 +783,7 @@ class AdminMemberImportController extends Controller
         foreach ($grid as $cells) {
             $row = [];
             foreach ($fields as $col => $field) {
-                if ($field === null || ! isset($cells[$col])) {
+                if ($field === null || isset($cells[$col]) === false) {
                     continue;
                 }
                 $value = $this->clean($cells[$col]);
@@ -816,7 +816,7 @@ class AdminMemberImportController extends Controller
             return [];
         }
 
-        if (str_starts_with($firstLine, "\xEF\xBB\xBF")) {
+        if (str_starts_with($firstLine, "\xEF\xBB\xBF") === true) {
             $firstLine = substr($firstLine, 3);
         }
 
@@ -842,7 +842,7 @@ class AdminMemberImportController extends Controller
         foreach ($grid as $cells) {
             $row = [];
             foreach ($fields as $col => $field) {
-                if ($field === null || ! isset($cells[$col])) {
+                if ($field === null || isset($cells[$col]) === false) {
                     continue;
                 }
                 $value = trim((string) $cells[$col]);
@@ -902,7 +902,7 @@ class AdminMemberImportController extends Controller
         $staged = [];
 
         foreach (($import['rows'] ?? []) as $row) {
-            if (is_array($row) && isset($row['_row'])) {
+            if (is_array($row) === true && isset($row['_row']) === true) {
                 $staged[(string) $row['_row']] = $row;
             }
         }
@@ -916,12 +916,12 @@ class AdminMemberImportController extends Controller
         $used = [];
 
         foreach ($posted as $entry) {
-            if (! is_array($entry)) {
+            if (is_array($entry) === false) {
                 continue;
             }
 
             $key = trim((string) ($entry['__row'] ?? ''));
-            $original = ($key !== '' && isset($staged[$key]) && ! isset($used[$key])) ? $staged[$key] : null;
+            $original = ($key !== '' && isset($staged[$key]) === true && isset($used[$key]) === false) ? $staged[$key] : null;
 
             $row = $this->rebuildRow($entry, $original, 'ocr');
 
@@ -972,12 +972,12 @@ class AdminMemberImportController extends Controller
             : (is_array($original['data'] ?? null) ? $original['data'] : []);
 
         foreach (self::OCR_EDITABLE_FIELDS as $field) {
-            if (array_key_exists($field, $entry)) {
+            if (array_key_exists($field, $entry) === true) {
                 $raw[$field] = is_scalar($entry[$field]) ? (string) $entry[$field] : '';
             }
         }
 
-        if (array_key_exists('name', $entry) && is_scalar($entry['name'])) {
+        if (array_key_exists('name', $entry) === true && is_scalar($entry['name'])) {
             $name = $this->clean((string) $entry['name']);
 
             if ($original === null || $name !== $this->clean($original['data']['name'] ?? '')) {
@@ -1070,7 +1070,7 @@ class AdminMemberImportController extends Controller
 
         $landArea = $this->clean($raw['land_area'] ?? '');
         if ($landArea !== '') {
-            if (! is_numeric($landArea) || (float) $landArea <= 0) {
+            if (is_numeric($landArea) === false || (float) $landArea <= 0) {
                 $issues[] = 'Land area must be a positive number.';
             } else {
                 $data['land_area'] = $landArea;
@@ -1089,7 +1089,7 @@ class AdminMemberImportController extends Controller
 
         $yearsFarming = $this->clean($raw['years_farming'] ?? '');
         if ($yearsFarming !== '') {
-            if (! is_numeric($yearsFarming) || (float) $yearsFarming < 0) {
+            if (is_numeric($yearsFarming) === false || (float) $yearsFarming < 0) {
                 $issues[] = 'Years farming must be a non-negative number.';
             } else {
                 $data['years_farming'] = (int) $yearsFarming;
@@ -1139,10 +1139,10 @@ class AdminMemberImportController extends Controller
             if ($email !== '' && ($existingEmails->has($email) === true || isset($seenEmails[$email]) === true)) {
                 $row['issues'][] = 'This email is already on the members list.';
             }
-            if ($phone !== null && $phone !== '' && ($existingPhones->has($phone) || isset($seenPhones[$phone]))) {
+            if ($phone !== null && $phone !== '' && ($existingPhones->has($phone) || isset($seenPhones[$phone]) === true)) {
                 $row['issues'][] = 'This phone number is already on the members list.';
             }
-            if ($memberNo !== null && $memberNo !== '' && ($existingMemberNos->has($memberNo) || isset($seenMemberNos[$memberNo]))) {
+            if ($memberNo !== null && $memberNo !== '' && ($existingMemberNos->has($memberNo) || isset($seenMemberNos[$memberNo]) === true)) {
                 $row['issues'][] = 'That association member number is already taken.';
             }
 
@@ -1198,14 +1198,14 @@ class AdminMemberImportController extends Controller
 
     private function isDuplicateKeyError(QueryException $e): bool
     {
-        return str_contains($e->getMessage(), 'Duplicate entry')
-            || str_contains($e->getMessage(), 'UNIQUE constraint failed')
+        return str_contains($e->getMessage(), 'Duplicate entry') === true
+            || str_contains($e->getMessage(), 'UNIQUE constraint failed') === true
             || (int) ($e->errorInfo[1] ?? 0) === 1062;
     }
 
     private function clean(mixed $value): string
     {
-        if (is_object($value) && method_exists($value, '__toString')) {
+        if (is_object($value) && method_exists($value, '__toString') === true) {
             $value = (string) $value;
         }
 

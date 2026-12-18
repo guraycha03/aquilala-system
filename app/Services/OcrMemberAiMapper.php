@@ -64,7 +64,7 @@ class OcrMemberAiMapper
      */
     public function map(string $rawText, string $filename, array $candidates): array
     {
-        if (! $this->isAvailable()) {
+        if ($this->isAvailable() === false) {
             return [];
         }
 

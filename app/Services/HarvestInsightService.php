@@ -404,13 +404,13 @@ class HarvestInsightService
 
         $parsedMonth = $this->parseRequestedMonth($message);
 
-        if (! $this->isFarmerActivityQuestion($message)
+        if ($this->isFarmerActivityQuestion($message) === false
             && $this->previousMessageIsFarmerActivity($history)
             && $parsedMonth !== null) {
             return $this->farmerActivityAnswer($message);
         }
 
-        if (! $this->isFarmerActivityQuestion($message)
+        if ($this->isFarmerActivityQuestion($message) === false
             && $this->previousMessageIsFarmerActivity($history)
             && preg_match('/\b(?:i\s+mean|i\s+meant|october|september|november|december|january|february|march|april|may|june|july|august)\b/iu', $message) === 1) {
             return $this->farmerActivityAnswer($message);
@@ -708,7 +708,7 @@ class HarvestInsightService
      */
     private function taglishAssist(string $message, array $history): ?array
     {
-        if (! $this->llm->available()) {
+        if ($this->llm->available() === false) {
             return null;
         }
 
@@ -1311,7 +1311,7 @@ Keep the answer to three sentences or fewer."],
             return $this->focusFallback($context['farmer_focus']);
         }
 
-        if (! $this->isHarvestDataQuestion($message)) {
+        if ($this->isHarvestDataQuestion($message) === false) {
             return $this->unrelatedAnswer($message);
         }
 
@@ -2081,7 +2081,7 @@ Keep the answer to three sentences or fewer."],
             // that farmer's dossier. A short follow-up such as a bare "why"
             // may still use them, because the previous answer is exactly what
             // the administrator refers to then.
-            if (($turn['role'] ?? null) === 'assistant' && ! $this->isFollowUpContinuation($message)) {
+            if (($turn['role'] ?? null) === 'assistant' && $this->isFollowUpContinuation($message) === false) {
                 continue;
             }
 
@@ -2630,7 +2630,7 @@ Keep the answer to three sentences or fewer."],
             $summary['reports'] ?? 0,
             number_format((float) ($summary['area_ha'] ?? 0), 2),
             number_format((float) ($summary['yield_tons'] ?? 0), 2),
-            isset($summary['yield_per_ha']) && $summary['yield_per_ha'] !== null
+            isset($summary['yield_per_ha']) === true && $summary['yield_per_ha'] !== null
                 ? number_format((float) $summary['yield_per_ha'], 3)
                 : '—',
             ($against['yield_per_ha']['association'] ?? null) !== null

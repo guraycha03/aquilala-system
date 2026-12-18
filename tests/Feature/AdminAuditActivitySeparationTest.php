@@ -95,7 +95,7 @@ class AdminAuditActivitySeparationTest extends TestCase
         $page->assertViewHas('users', function ($users) use ($admin, $farmer, $store) {
             return $users->pluck('id')->contains($admin->id)
                 && $users->pluck('id')->contains($farmer->id)
-                && ! $users->pluck('id')->contains($store->id);
+                && $users->pluck('id') === false->contains($store->id);
         });
     }
 }

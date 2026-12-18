@@ -64,7 +64,7 @@ class StoreOwnerActivityController extends Controller
         $start = $fromDate;
         $end   = $toDate;
 
-        if (in_array($period, ['today', '7days', '30days', 'month'], true) && !$from && !$to) {
+        if (in_array($period, ['today', '7days', '30days', 'month'], true) === true && !$from && !$to) {
             [$periodStart, $periodEnd] = match ($period) {
                 'today'   => [now()->startOfDay(), now()->endOfDay()],
                 '7days'   => [now()->subDays(6)->startOfDay(), now()->endOfDay()],

@@ -152,6 +152,6 @@ final class AiIntent
             self::FERTILIZER_ADVICE,
             self::GREETING,
             self::QUOTATION,
-        ], true);
+        ], true) === true;
     }
 }

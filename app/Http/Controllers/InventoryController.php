@@ -20,7 +20,7 @@ class InventoryController extends Controller
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'all');
         $cat = trim((string) $request->query('cat', ''));
-        $filterActive = $q !== '' || in_array($status, ['healthy', 'low', 'out'], true) || $cat !== '';
+        $filterActive = $q !== '' || in_array($status, ['healthy', 'low', 'out'], true) === true || $cat !== '';
 
         // Paginated products for the main table (server-side smart filtering)
         $query = Product::with('category')

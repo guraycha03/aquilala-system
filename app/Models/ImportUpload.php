@@ -84,7 +84,7 @@ class ImportUpload extends Model
     {
         $ext = strtolower(pathinfo((string) $this->stored_path, PATHINFO_EXTENSION));
 
-        return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'], true);
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'], true) === true;
     }
 
     public function sourceLabel(): string
@@ -102,7 +102,8 @@ class ImportUpload extends Model
         $units = ['B', 'KB', 'MB', 'GB'];
         $size = (float) $this->size_bytes;
 
-        for ($i = 0; $i < count($units) - 1 && $size >= 1024; $i++) {
+        $unitCount = count($units);
+        for ($i = 0; $i < $unitCount - 1 && $size >= 1024; $i++) {
             $size /= 1024;
         }
 

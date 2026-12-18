@@ -38,7 +38,7 @@ class AdminMemberController extends Controller
         $members = Member::query()
             ->search($q)
             ->when(
-                in_array($status, [Member::STATUS_ACTIVE, Member::STATUS_INACTIVE], true),
+                in_array($status, [Member::STATUS_ACTIVE, Member::STATUS_INACTIVE], true) === true,
                 fn ($query) => $query->where('status', $status)
             )
             ->when($account === 'none', fn ($query) => $query->whereNull('user_id'))
@@ -326,42 +326,42 @@ class AdminMemberController extends Controller
     private function clean(array $validated): array
     {
         foreach (['email', 'phone', 'address', 'barangay', 'city', 'province', 'farm_location', 'notes', 'assoc_member_no'] as $field) {
-            if (array_key_exists($field, $validated) && is_string($validated[$field])) {
+            if (array_key_exists($field, $validated) === true && is_string($validated[$field]) === true) {
                 $validated[$field] = trim(preg_replace('/\s+/u', ' ', $validated[$field]));
             }
         }
 
-        if (array_key_exists('email', $validated)) {
+        if (array_key_exists('email', $validated) === true) {
             $validated['email'] = ($validated['email'] === null || $validated['email'] === '')
                 ? null
                 : strtolower($validated['email']);
         }
 
-        if (isset($validated['phone']) && $validated['phone'] !== null && $validated['phone'] !== '') {
+        if (isset($validated['phone']) === true && $validated['phone'] !== null && $validated['phone'] !== '') {
             $normalized = UserInvitationService::normalizePhone($validated['phone']);
             $validated['phone'] = $normalized;
-        } elseif (isset($validated['phone'])) {
+        } elseif (isset($validated['phone']) === true) {
             $validated['phone'] = null;
         }
 
         foreach (['address', 'barangay', 'city', 'province', 'farm_location', 'assoc_member_no'] as $field) {
-            if (isset($validated[$field]) && $validated[$field] === '') {
+            if (isset($validated[$field]) === true && $validated[$field] === '') {
                 $validated[$field] = null;
             }
         }
 
-        if (isset($validated['notes']) && trim((string) $validated['notes']) === '') {
+        if (isset($validated['notes']) === true && trim((string) $validated['notes']) === '') {
             $validated['notes'] = null;
         }
 
-        if (isset($validated['middle_initial']) && $validated['middle_initial'] !== null) {
+        if (isset($validated['middle_initial']) === true && $validated['middle_initial'] !== null) {
             $validated['middle_initial'] = strtoupper(trim(str_replace('.', '', $validated['middle_initial'])));
         }
 
-        if (isset($validated['first_name'])) {
+        if (isset($validated['first_name']) === true) {
             $validated['first_name'] = ucwords(strtolower($validated['first_name']));
         }
-        if (isset($validated['last_name'])) {
+        if (isset($validated['last_name']) === true) {
             $validated['last_name'] = ucwords(strtolower($validated['last_name']));
         }
 

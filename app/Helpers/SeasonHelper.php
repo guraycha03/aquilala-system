@@ -97,7 +97,7 @@ class SeasonHelper
             return true;
         }
 
-        return in_array((string) $value, ['1', 'true'], true);
+        return in_array((string) $value, ['1', 'true'], true) === true;
     }
 
     /**

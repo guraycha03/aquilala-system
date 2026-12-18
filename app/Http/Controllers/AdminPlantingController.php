@@ -17,7 +17,7 @@ class AdminPlantingController extends Controller
     public function index(Request $request)
     {
         $status = (string) $request->query('status', 'pending');
-        if (! in_array($status, ['pending', 'confirmed', 'rejected', 'all'], true)) {
+        if (in_array($status, ['pending', 'confirmed', 'rejected', 'all'], true) === false) {
             $status = 'pending';
         }
 
@@ -59,7 +59,7 @@ class AdminPlantingController extends Controller
 
     public function reject(Request $request, FarmerCrop $farmerCrop)
     {
-        if ($farmerCrop->isRejected()) {
+        if ($farmerCrop->isRejected() === true) {
             return back()->with('success', 'This planting was already rejected.');
         }
 

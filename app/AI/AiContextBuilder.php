@@ -104,7 +104,7 @@ class AiContextBuilder
                 // number that looks authoritative.
                 $carried = $slots['product_ids'] ?? [];
 
-                if (is_array($carried)
+                if (is_array($carried) === true
                     && count($carried) > 1
                     && $retrieved->count() > 1
                     && $message !== ''
@@ -194,7 +194,7 @@ class AiContextBuilder
                 $facts['is_backyard_question'] = str_contains(
                     mb_strtolower($message),
                     'backyard'
-                ) || str_contains(mb_strtolower($message), 'back yard');
+                ) || str_contains(mb_strtolower($message), 'back yard') === true;
                 $retrieved = $this->productsIfAskedFor($message, $slots, $user);
                 break;
 
@@ -259,7 +259,7 @@ class AiContextBuilder
      */
     private function storeDemandProducts(?array $demand, ?User $user): Collection
     {
-        if (! is_array($demand) || ($demand['top_products'] ?? []) === []) {
+        if (is_array($demand) === false || ($demand['top_products'] ?? []) === []) {
             return new Collection();
         }
 
@@ -375,7 +375,7 @@ class AiContextBuilder
         $formulas = $this->crops->formulaCrops();
 
         foreach ($formulas as $entry) {
-            if ($this->sameCrop((string) $entry['name'], (string) $crop['name'])) {
+            if ($this->sameCrop((string) $entry['name'], (string) $crop['name']) === true) {
                 return [
                     'name'          => $crop['name'],
                     'category'      => $crop['category'],
@@ -409,7 +409,7 @@ class AiContextBuilder
         $a = trim((string) $normalize($a));
         $b = trim((string) $normalize($b));
 
-        return $a !== '' && $b !== '' && (str_contains($a, $b) || str_contains($b, $a));
+        return $a !== '' && $b !== '' && (str_contains($a, $b) === true || str_contains($b, $a) === true);
     }
 
     /***
@@ -500,7 +500,7 @@ class AiContextBuilder
     {
         $ids = $slots['product_ids'] ?? [];
 
-        if (is_array($ids) && $ids !== []) {
+        if (is_array($ids) === true && $ids !== []) {
             return $this->products->findActiveByIds($ids, $user);
         }
 
@@ -719,7 +719,7 @@ class AiContextBuilder
             // season was assumed, and still let the farmer correct it. The
             // estimate is real either way - it is the engine's own arithmetic on
             // formula rows that exist.
-            if (in_array('season', $result['missing'], true) && $slots['crop'] ?? null) {
+            if (in_array('season', $result['missing'], true) === true && $slots['crop'] ?? null) {
                 $current = SeasonHelper::getCurrentSeason();
 
                 $assumed = $this->recommendations->evaluate([

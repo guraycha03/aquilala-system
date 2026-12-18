@@ -159,7 +159,7 @@ class ProductImportController extends Controller
      */
     public function aiFix(Request $request)
     {
-        if (! $this->aiFixer->isAvailable()) {
+        if ($this->aiFixer->isAvailable() === false) {
             return back()->withErrors(['ai' => 'AI assistance is not configured on this server.']);
         }
 
@@ -200,7 +200,7 @@ class ProductImportController extends Controller
         // original file row number and the tick state are carried across, so
         // corrections stay attached to the right row.
         foreach ($rows as $index => $row) {
-            if (! isset($corrections[$row['row']])) {
+            if (isset($corrections[$row['row']]) === false) {
                 continue;
             }
 
@@ -388,7 +388,7 @@ class ProductImportController extends Controller
             $rowNumber = (int) ($raw['__row'] ?? $index + 2);
             $built = $this->importer->buildRow($raw, $rowNumber, $seenSkus, $skusInDb);
 
-            if (isset($built['data']['sku']) && $built['data']['sku'] !== '') {
+            if (isset($built['data']['sku']) === true && $built['data']['sku'] !== '') {
                 $seenSkus[Str::lower($built['data']['sku'])] = $rowNumber;
             }
 
@@ -411,7 +411,7 @@ class ProductImportController extends Controller
      */
     private function wantsImport(mixed $value): bool
     {
-        return in_array($value, ['1', 1, true, 'on', 'true'], true);
+        return in_array($value, ['1', 1, true, 'on', 'true'], true) === true;
     }
 
     /**
@@ -428,7 +428,7 @@ class ProductImportController extends Controller
 
         unset($editable['category_id']);
 
-        if (! array_key_exists('category', $editable) || $editable['category'] === '') {
+        if (array_key_exists('category', $editable) === false || $editable['category'] === '') {
             $editable['category'] = $row['category_label'] ?? '';
         }
 
@@ -478,14 +478,14 @@ class ProductImportController extends Controller
     {
         $posted = $request->input('rows');
 
-        if (! is_array($posted)) {
+        if (is_array($posted) === false) {
             return [];
         }
 
         $rows = [];
 
         foreach ($posted as $entry) {
-            if (! is_array($entry)) {
+            if (is_array($entry) === false) {
                 continue;
             }
 
@@ -495,7 +495,7 @@ class ProductImportController extends Controller
             ];
 
             foreach (ProductFields::COLUMNS as $field => $meta) {
-                if (! array_key_exists($field, $entry)) {
+                if (array_key_exists($field, $entry) === false) {
                     continue;
                 }
 

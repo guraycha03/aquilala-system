@@ -32,7 +32,7 @@ class AccountActivationController extends Controller
 
         $state = UserInvitationService::resolveEntryToken($request->query('token'));
 
-        if ($state['state'] === 'form' && isset($state['user'])) {
+        if ($state['state'] === 'form' && isset($state['user']) === true) {
             $user = $state['user'];
             $email = $user->email;
             $request->session()->put('activation_email', $email);

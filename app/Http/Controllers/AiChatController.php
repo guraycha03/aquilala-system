@@ -202,7 +202,7 @@ class AiChatController extends Controller
         $cards = [];
 
         foreach ($found->unique('id')->take(ProductSearchService::MAX_RESULTS) as $product) {
-            if (isset($seen[$product->id])) {
+            if (isset($seen[$product->id]) === true) {
                 continue;
             }
 
@@ -255,7 +255,7 @@ class AiChatController extends Controller
             fn ($m) => in_array($m['role'], ['user', 'assistant'], true)
         ));
 
-        if (empty($messages)) {
+        if (empty($messages) === true) {
             return response()->json(['error' => 'Nothing to save.'], 422);
         }
 

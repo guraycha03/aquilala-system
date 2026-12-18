@@ -90,7 +90,7 @@ class Product extends Model
             return 'Uncategorized';
         }
 
-        if (! $category->relationLoaded('parent')) {
+        if ($category->relationLoaded('parent') === false) {
             $category->loadMissing('parent');
         }
 
@@ -295,7 +295,7 @@ class Product extends Model
             $name
         );
 
-        if (is_string($stripped) && $stripped !== '') {
+        if (is_string($stripped) === true && $stripped !== '') {
             $name = trim($stripped);
         }
 
@@ -327,13 +327,13 @@ class Product extends Model
         // legacy string as fallback.
         if ($this->relationLoaded('category') === true && $this->relations['category'] instanceof Category) {
             $name = $this->relations['category']->name;
-            if (is_string($name) && trim($name) !== '') {
+            if (is_string($name) === true && trim($name) !== '') {
                 return $name;
             }
         }
 
         $legacy = $this->getRawOriginal('category');
-        return is_string($legacy) && trim($legacy) !== '' ? $legacy : 'Uncategorized';
+        return is_string($legacy) === true && trim($legacy) !== '' ? $legacy : 'Uncategorized';
     }
 
     /**

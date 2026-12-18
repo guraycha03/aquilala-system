@@ -96,7 +96,7 @@ class AiResponseValidator
         // ── Response type ──────────────────────────────────────────
         $type = is_string($decoded['type'] ?? null) ? trim($decoded['type']) : '';
 
-        if (! in_array($type, AquilalaAssistantPrompt::responseTypes(), true)) {
+        if (in_array($type, AquilalaAssistantPrompt::responseTypes(), true) === false) {
             $violations[] = self::VIOLATION_UNKNOWN_TYPE;
             $type = 'answer';
         }
@@ -109,7 +109,7 @@ class AiResponseValidator
         $unknown = [];
 
         foreach ($requested as $id) {
-            if (! is_numeric($id)) {
+            if (is_numeric($id) === false) {
                 $unknown[] = (string) $id;
 
                 continue;
@@ -117,7 +117,7 @@ class AiResponseValidator
 
             $id = (int) $id;
 
-            if (isset($trustedIds[$id])) {
+            if (isset($trustedIds[$id]) === true) {
                 $productIds[$id] = true;
             } else {
                 $unknown[] = (string) $id;
@@ -213,13 +213,13 @@ class AiResponseValidator
 
         $content = trim($content);
 
-        if (str_starts_with($content, '```')) {
+        if (str_starts_with($content, '```') === true) {
             $content = (string) preg_replace('/^```[a-z]*\s*|\s*```$/i', '', $content);
         }
 
         $decoded = json_decode($content, true);
 
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             // The model sometimes narrates before the object. Take the object.
             if (preg_match('/\{.*\}/s', $content, $matches) === 1) {
                 $decoded = json_decode($matches[0], true);
@@ -411,7 +411,7 @@ class AiResponseValidator
         $whole = number_format($amount, 0, '.', '');
 
         foreach (array_unique([$plain, $whole, number_format((float) $whole, 0)]) as $figure) {
-            if ($figure !== '' && str_contains($text, $figure)) {
+            if ($figure !== '' && str_contains($text, $figure) === true) {
                 return true;
             }
         }

@@ -186,7 +186,7 @@ class AdminHarvestImportController extends Controller
         // A fresh upload replaces any earlier preview in this session — its
         // staged copy must not linger in the archive staging directory.
         $previous = session(self::SESSION_KEY);
-        if (is_array($previous)) {
+        if (is_array($previous) === true) {
             ImportUploadVault::discard($previous['staged_path'] ?? null);
         }
 
@@ -219,7 +219,7 @@ class AdminHarvestImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import)
+        if (is_array($import) === false
             || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.harvests.import')
                 ->with('error', 'The import session has expired. Please upload the file again.');
@@ -228,13 +228,13 @@ class AdminHarvestImportController extends Controller
         $edits = [];
 
         foreach ((array) $request->input('rows', []) as $entry) {
-            if (! is_array($entry)) {
+            if (is_array($entry) === false) {
                 continue;
             }
 
             $key = trim((string) ($entry['__row'] ?? ''));
 
-            if ($key !== '' && ! isset($edits[$key])) {
+            if ($key !== '' && isset($edits[$key]) === false) {
                 $edits[$key] = $entry;
             }
         }
@@ -259,7 +259,7 @@ class AdminHarvestImportController extends Controller
             $raw = is_array($original['_raw'] ?? null) ? $original['_raw'] : [];
 
             foreach (self::EDITABLE_FIELDS as $field) {
-                if (array_key_exists($field, $entry)) {
+                if (array_key_exists($field, $entry) === true) {
                     $raw[$field] = is_scalar($entry[$field]) ? (string) $entry[$field] : '';
                 }
             }
@@ -304,7 +304,7 @@ class AdminHarvestImportController extends Controller
 
         $import = session(self::SESSION_KEY);
 
-        if (! is_array($import) || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
+        if (is_array($import) === false || ! hash_equals((string) ($import['token'] ?? ''), (string) $request->input('token'))) {
             return redirect()->route('admin.harvests.import')
                 ->with('error', 'The import session has expired. Please upload the file again.');
         }
@@ -371,7 +371,7 @@ class AdminHarvestImportController extends Controller
         // Nothing was imported, so the parked upload goes with it.
         $import = session(self::SESSION_KEY);
 
-        if (is_array($import)) {
+        if (is_array($import) === true) {
             ImportUploadVault::discard($import['staged_path'] ?? null);
         }
 
@@ -474,7 +474,7 @@ class AdminHarvestImportController extends Controller
             $data['member'] = $memberName;
             $key = $this->normalizeName($memberName);
 
-            if (isset($members[$key])) {
+            if (isset($members[$key]) === true) {
                 $data['member_id'] = $members[$key]['id'];
             } else {
                 $issue = 'No member named "' . $memberName . '" is on the members list.';
@@ -498,7 +498,7 @@ class AdminHarvestImportController extends Controller
         } else {
             $cropKey = mb_strtolower($crop);
 
-            if (isset($crops[$cropKey])) {
+            if (isset($crops[$cropKey]) === true) {
                 $data['crop'] = $crops[$cropKey];
             } else {
                 $issue = 'Unknown crop "' . $crop . '".';
@@ -573,7 +573,7 @@ class AdminHarvestImportController extends Controller
         $seasonKey = mb_strtolower(str_replace(['-', '_'], ' ', $season));
         $seasonKey = trim(str_replace('season', '', $seasonKey));
 
-        if (! in_array($seasonKey, ['wet', 'dry'], true)) {
+        if (in_array($seasonKey, ['wet', 'dry'], true) === false) {
             $issues[] = 'Season must be Wet or Dry (got "' . $season . '").';
         } else {
             $data['season'] = $seasonKey;
@@ -581,21 +581,21 @@ class AdminHarvestImportController extends Controller
 
         // ── Numbers (same ranges the manual form enforces) ──
         $landArea = $this->clean($raw['land_area'] ?? '');
-        if ($landArea === '' || ! is_numeric($landArea) || (float) $landArea < 0.01 || (float) $landArea > 999.99) {
+        if ($landArea === '' || is_numeric($landArea) === false || (float) $landArea < 0.01 || (float) $landArea > 999.99) {
             $issues[] = 'Land area must be a number between 0.01 and 999.99 hectares.';
         } else {
             $data['land_area'] = round((float) $landArea, 2);
         }
 
         $yield = $this->clean($raw['yield'] ?? '');
-        if ($yield === '' || ! is_numeric($yield) || (float) $yield < 0 || (float) $yield > 999999.99) {
+        if ($yield === '' || is_numeric($yield) === false || (float) $yield < 0 || (float) $yield > 999999.99) {
             $issues[] = 'Actual yield must be a number of metric tons (0 or more).';
         } else {
             $data['yield'] = round((float) $yield, 2);
         }
 
         $expenses = $this->clean($raw['expenses'] ?? '');
-        if ($expenses === '' || ! is_numeric($expenses) || (float) $expenses < 0 || (float) $expenses > 999999999.99) {
+        if ($expenses === '' || is_numeric($expenses) === false || (float) $expenses < 0 || (float) $expenses > 999999999.99) {
             $issues[] = 'Actual expenses must be a number of pesos (0 or more).';
         } else {
             $data['expenses'] = round((float) $expenses, 2);
@@ -657,7 +657,7 @@ class AdminHarvestImportController extends Controller
 
             $key = $this->duplicateKey($memberId, $crop, $date);
 
-            if (isset($existing[$key]) || isset($seen[$key])) {
+            if (isset($existing[$key]) === true || isset($seen[$key]) === true) {
                 $row['issues'][] = isset($seen[$key])
                     ? 'This report appears earlier in the file.'
                     : 'This member already has that crop reported on that date.';
@@ -700,7 +700,7 @@ class AdminHarvestImportController extends Controller
                 $data = $row['data'];
                 $memberId = (int) ($data['member_id'] ?? 0);
 
-                if (! $aliveMembers->has($memberId)) {
+                if ($aliveMembers->has($memberId) === false) {
                     $skipped++;
                     continue;
                 }
@@ -875,7 +875,7 @@ class AdminHarvestImportController extends Controller
         foreach ($grid as $cells) {
             $row = [];
             foreach ($fields as $col => $field) {
-                if ($field === null || ! isset($cells[$col])) {
+                if ($field === null || isset($cells[$col]) === false) {
                     continue;
                 }
                 $value = $this->clean($cells[$col]);
@@ -911,7 +911,7 @@ class AdminHarvestImportController extends Controller
             return [];
         }
 
-        if (str_starts_with($firstLine, "\xEF\xBB\xBF")) {
+        if (str_starts_with($firstLine, "\xEF\xBB\xBF") === true) {
             $firstLine = substr($firstLine, 3);
         }
 
@@ -937,7 +937,7 @@ class AdminHarvestImportController extends Controller
         foreach ($grid as $cells) {
             $row = [];
             foreach ($fields as $col => $field) {
-                if ($field === null || ! isset($cells[$col])) {
+                if ($field === null || isset($cells[$col]) === false) {
                     continue;
                 }
                 $value = trim((string) $cells[$col]);
@@ -1003,7 +1003,7 @@ class AdminHarvestImportController extends Controller
 
     private function clean(mixed $value): string
     {
-        if (is_object($value) && method_exists($value, '__toString')) {
+        if (is_object($value) && method_exists($value, '__toString') === true) {
             $value = (string) $value;
         }
 

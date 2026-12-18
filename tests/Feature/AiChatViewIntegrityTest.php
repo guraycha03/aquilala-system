@@ -188,7 +188,7 @@ class AiChatViewIntegrityTest extends TestCase
 
             // Data islands (application/json, ld+json) are not JavaScript.
             if (preg_match('/type\s*=\s*[\x27"]([^\x27"]+)[\x27"]/', $attrs, $type)
-                && ! in_array(strtolower($type[1]), ['text/javascript', 'application/javascript', 'module'], true)
+                && in_array(strtolower($type[1]), ['text/javascript', 'application/javascript', 'module'], true) === false
             ) {
                 continue;
             }
@@ -258,7 +258,7 @@ class AiChatViewIntegrityTest extends TestCase
         foreach (['app', 'routes', 'config', 'resources', 'tests', 'database'] as $dir) {
             $base = base_path($dir);
 
-            if (! is_dir($base)) {
+            if (is_dir($base) === false) {
                 continue;
             }
 

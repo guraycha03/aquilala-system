@@ -243,7 +243,7 @@ class QuotableProductService
         string $season,
         ?string $varietyKey = null
     ): bool {
-        if (! $this->isQuotable($product)) {
+        if ($this->isQuotable($product) === false) {
             return false;
         }
 

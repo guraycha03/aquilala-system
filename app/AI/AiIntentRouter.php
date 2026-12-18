@@ -958,7 +958,7 @@ class AiIntentRouter
             return false;
         }
 
-        if (str_contains($text, '?')) {
+        if (str_contains($text, '?') === true) {
             return false;
         }
 
@@ -982,7 +982,7 @@ class AiIntentRouter
      */
     private function wantsArea(string $intent): bool
     {
-        return in_array($intent, [AiIntent::COST_ESTIMATION, AiIntent::PRODUCT_RECOMMENDATION, AiIntent::FERTILIZER_ADVICE], true);
+        return in_array($intent, [AiIntent::COST_ESTIMATION, AiIntent::PRODUCT_RECOMMENDATION, AiIntent::FERTILIZER_ADVICE], true) === true;
     }
 
     // ────────────────────────────────────────────────────────────
@@ -1143,7 +1143,7 @@ class AiIntentRouter
     {
         $missing = [];
 
-        if (in_array($intent, [AiIntent::PRODUCT_RECOMMENDATION, AiIntent::CROP_ADVICE], true) && $slots['crop'] === null) {
+        if (in_array($intent, [AiIntent::PRODUCT_RECOMMENDATION, AiIntent::CROP_ADVICE], true) === true && $slots['crop'] === null) {
             $missing[] = 'crop';
         }
 
@@ -1220,7 +1220,7 @@ class AiIntentRouter
         ];
 
         foreach ($aliases as $alias => $canonical) {
-            if (isset($known[$canonical]) && ! array_key_exists($alias, $map)) {
+            if (isset($known[$canonical]) === true && array_key_exists($alias, $map) === false) {
                 $map[$alias] = $canonical;
             }
         }
@@ -1235,7 +1235,7 @@ class AiIntentRouter
         foreach ($library->all() as $entry) {
             $canonical = trim((string) ($entry['name'] ?? ''));
 
-            if ($canonical === '' || ! isset($known[$canonical])) {
+            if ($canonical === '' || isset($known[$canonical]) === false) {
                 continue;
             }
 
@@ -1252,7 +1252,7 @@ class AiIntentRouter
                 // ("stringbeans") are kept: detectCrop anchors on word
                 // boundaries, and farmers type either.
                 foreach ([$this->slug($word), $library->key($word)] as $key) {
-                    if ($key !== '' && ! array_key_exists($key, $map)) {
+                    if ($key !== '' && array_key_exists($key, $map) === false) {
                         $map[$key] = $canonical;
                     }
                 }
@@ -1280,7 +1280,7 @@ class AiIntentRouter
         ];
 
         foreach ($extraAliases as $alias => $canonical) {
-            if (isset($known[$canonical]) && ! array_key_exists($alias, $map)) {
+            if (isset($known[$canonical]) === true && array_key_exists($alias, $map) === false) {
                 $map[$alias] = $canonical;
             }
         }

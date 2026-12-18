@@ -135,7 +135,7 @@ class User extends Authenticatable
      */
     public function aiAvatarUrl(): string
     {
-        if (! $this->ai_avatar) {
+        if ($this->ai_avatar === null || $this->ai_avatar === '') {
             return AiAvatars::url(AiAvatars::defaultKey());
         }
 
@@ -179,7 +179,8 @@ class User extends Authenticatable
     public function initials(): string
     {
         $name = trim((string) $this->name);
-        $words = preg_split('/\s+/', $name) ?: [];
+        $words = preg_split('/\s+/', $name);
+        $words = $words === false ? [] : $words;
         $words = array_values(array_filter($words, fn ($word) => $word !== ''));
 
         if (count($words) >= 2) {

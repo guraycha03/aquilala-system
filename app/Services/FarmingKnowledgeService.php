@@ -169,7 +169,7 @@ class FarmingKnowledgeService
                 'Watch the leaves for pests and disease, and ask your supplier what the local recommendations are for this variety.',
                 'Harvest when the crop reaches the maturity your seed supplier indicates for that variety.',
             ],
-            str_contains($groupKey, 'vegetable') => [
+            str_contains($groupKey, 'vegetable') === true => [
                 'Prepare a bed or field with well-broken soil, and mix in whatever organic matter you have available.',
                 'Decide whether to sow seed directly or start seedlings first; seedlings give you a head start but need more care.',
                 'Plant or transplant at the spacing on the seed packet, and firm the soil around each seedling.',
@@ -177,7 +177,7 @@ class FarmingKnowledgeService
                 'Thin or weed early, while the plants are small enough that removing one does not disturb its neighbours.',
                 'Harvest leafy vegetables often, and pick fruit vegetables at the size your market wants.',
             ],
-            str_contains($groupKey, 'fruit') => [
+            str_contains($groupKey, 'fruit') === true => [
                 'Buy healthy, well-established seedlings or grafted planting material rather than seeds for most fruit crops.',
                 'Prepare the planting hole with compost or well-rotted material, and plant at the depth the seedling was raised at.',
                 'Space the plants so their mature canopies will not touch, since crowded fruit trees fight for light.',
@@ -185,7 +185,7 @@ class FarmingKnowledgeService
                 'Mulch around the base to keep moisture in and weeds out, keeping the mulch off the trunk.',
                 'Prune and shape the plant as it grows, and remove dead or diseased branches as you see them.',
             ],
-            str_contains($groupKey, 'legume') => [
+            str_contains($groupKey, 'legume') === true => [
                 'Prepare the soil well and make sure it drains, since legumes dislike standing water.',
                 'Treat seed with an inoculant if the seed supplier recommends it - it helps the plant fix its own nitrogen.',
                 'Plant at the spacing on the seed packet and avoid working the soil too deeply around the roots.',
@@ -193,21 +193,21 @@ class FarmingKnowledgeService
                 'Support climbing varieties with stakes or a trellis before the plants get heavy.',
                 'Harvest pods as they fill, and pick regularly so the plant keeps producing.',
             ],
-            str_contains($groupKey, 'root') => [
+            str_contains($groupKey, 'root') === true => [
                 'Break the soil deep and make it loose, because a hard pan is what stops root crops from forming properly.',
                 'Plant seed or seedlings at the depth on the packet, in a bed or ridge you can water evenly.',
                 'Thin the young plants to the spacing the seed supplier gives, since crowded roots will not size up.',
                 'Keep moisture steady, and mulch to keep the soil soft around the roots.',
                 'Lift or harvest before the crop bolts or becomes woody, following the maturity on the packet.',
             ],
-            str_contains($groupKey, 'spice') => [
+            str_contains($groupKey, 'spice') === true => [
                 'Start from healthy cuttings, rhizomes or seedlings rather than seed where the crop is normally propagated that way.',
                 'Choose a sheltered spot with good drainage, since most spices rot in wet ground.',
                 'Plant at the spacing the supplier recommends and water lightly until the plant is established.',
                 'Mulch to keep the root zone moist and to suppress weeds.',
                 'Prune dead growth after each harvest, and divide or repot clumps once they fill the space.',
             ],
-            str_contains($groupKey, 'nut') => [
+            str_contains($groupKey, 'nut') === true => [
                 'Plant grafted or proven seedlings, since a nut tree grown from seed can take years to bear.',
                 'Give it room: mature nut trees need considerable space, so plant with the spacing the supplier specifies.',
                 'Water deeply and regularly while it establishes, and keep a clear ring around the trunk.',

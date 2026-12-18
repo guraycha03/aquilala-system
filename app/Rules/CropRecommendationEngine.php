@@ -88,11 +88,11 @@ class CropRecommendationEngine
             $missing[] = 'season';
         }
 
-        if ($soil === self::DEFAULT_SOIL && empty($input['soil'])) {
+        if ($soil === self::DEFAULT_SOIL && empty($input['soil']) === true) {
             $assumptions[] = 'Soil type was not given, so clay loam was used.';
         }
 
-        if ($weather === self::DEFAULT_WEATHER && empty($input['weather'])) {
+        if ($weather === self::DEFAULT_WEATHER && empty($input['weather']) === true) {
             $assumptions[] = 'Weather context was not given, so normal conditions were used.';
         }
 

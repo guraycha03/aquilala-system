@@ -112,7 +112,7 @@ class StoreCatalogSeeder extends Seeder
             ]
         );
 
-        if (!empty($item['npk'])) {
+        if (empty($item['npk']) === false) {
             FertilizerDetail::updateOrCreate(
                 ['product_id' => $product->id],
                 [

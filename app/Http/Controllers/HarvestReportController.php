@@ -375,7 +375,7 @@ class HarvestReportController extends Controller
         if ($crop !== '') {
             $query->where('crop_type', $crop);
         }
-        if (in_array($season, ['wet', 'dry'], true)) {
+        if (in_array($season, ['wet', 'dry'], true) === true) {
             $query->where('season', $season);
         }
         if ($farmer !== '') {
@@ -490,7 +490,7 @@ class HarvestReportController extends Controller
     {
         // Blank select means "no planting linked" — normalise it before the
         // rules run so an empty value never trips the exists rule.
-        if (! $request->filled('crop_batch_id')) {
+        if ($request->filled('crop_batch_id') === false) {
             $request->merge(['crop_batch_id' => null]);
         }
 
@@ -530,7 +530,7 @@ class HarvestReportController extends Controller
                 abort(403);
             }
 
-            if (! $batch->isConfirmed()) {
+            if ($batch->isConfirmed() === false) {
                 return back()->withErrors([
                     'crop_batch_id' => 'This crop batch has not been confirmed by an admin yet.',
                 ])->withInput();

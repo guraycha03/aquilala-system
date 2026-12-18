@@ -74,7 +74,7 @@ class AdminMemberImportOcrAiTest extends TestCase
         config(['services.groq.key' => 'test-key']);
 
         Http::fake(function ($request) use ($content) {
-            if (str_contains($request->url(), 'api.groq.com')) {
+            if (str_contains($request->url(), 'api.groq.com') === true) {
                 return Http::response([
                     'choices' => [['message' => ['content' => $content]]],
                 ]);

@@ -20,7 +20,7 @@ class EnsurePasswordChanged
         if ($user !== null && $user->mustChangePassword() === true) {
             $route = $request->route()?->getName();
 
-            if (! in_array($route, ['password.change', 'password.change.post', 'logout'], true)) {
+            if (in_array($route, ['password.change', 'password.change.post', 'logout'], true) === false) {
                 return redirect()->route('password.change');
             }
         }

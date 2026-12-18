@@ -307,7 +307,7 @@ class ProductImportService
 
         // -- Images are never part of a file import ------------------------------
         foreach (ProductFields::IGNORED_IMAGE_HEADERS as $imageHeader) {
-            if (! $this->isBlank($raw[$imageHeader] ?? null)) {
+            if ($this->isBlank($raw[$imageHeader] ?? null) === false) {
                 $notes[] = 'Image references are not imported. Add photos on the product page after saving.';
 
                 break;
@@ -335,10 +335,10 @@ class ProductImportService
         $source = null;
         $grade = null;
 
-        if (! $this->isBlank($raw['npk'] ?? null)) {
+        if ($this->isBlank($raw['npk'] ?? null) === false) {
             $source = 'npk';
             $grade = $this->parseNpk($raw['npk']);
-        } elseif (! $this->isBlank($raw['nitrogen_percentage'] ?? null)
+        } elseif ($this->isBlank($raw['nitrogen_percentage'] ?? null) === false
             && str_contains((string) $raw['nitrogen_percentage'], '-') === true) {
             $source = 'nitrogen_percentage';
             $grade = $this->parseNpk($raw['nitrogen_percentage']);
@@ -365,7 +365,7 @@ class ProductImportService
         $payload = [];
 
         foreach ($data as $key => $value) {
-            if (! $this->isBlank($value)) {
+            if ($this->isBlank($value) === false) {
                 $payload[$key] = $value;
             }
         }
@@ -439,7 +439,7 @@ class ProductImportService
 
                     $imported++;
                 } catch (QueryException $e) {
-                    if (! $this->isDuplicateKeyError($e)) {
+                    if ($this->isDuplicateKeyError($e) === false) {
                         throw $e;
                     }
 
@@ -472,7 +472,7 @@ class ProductImportService
             $attributes[$to] = $this->isBlank($value) ? null : $value;
         }
 
-        if (! $this->hasAnyValue($attributes)) {
+        if ($this->hasAnyValue($attributes) === false) {
             return;
         }
 
@@ -498,7 +498,7 @@ class ProductImportService
             $attributes[$field] = $this->isBlank($value) ? null : $value;
         }
 
-        if (! $this->hasAnyValue($attributes)) {
+        if ($this->hasAnyValue($attributes) === false) {
             return;
         }
 
@@ -521,7 +521,7 @@ class ProductImportService
 
         $hasRuleData = false;
         foreach ($ruleFields as $field) {
-            if (! $this->isBlank($data[$field] ?? null)) {
+            if ($this->isBlank($data[$field] ?? null) === false) {
                 $hasRuleData = true;
                 break;
             }
@@ -544,7 +544,7 @@ class ProductImportService
         ];
 
         // Only create if we have at least crop_type and rate
-        if (! $this->isBlank($formulaData['crop_type']) && $formulaData['rate_per_hectare'] !== null) {
+        if ($this->isBlank($formulaData['crop_type']) === false && $formulaData['rate_per_hectare'] !== null) {
             $product->applications()->create($formulaData);
         }
     }
@@ -555,7 +555,7 @@ class ProductImportService
     private function hasAnyValue(array $data): bool
     {
         foreach ($data as $value) {
-            if (! $this->isBlank($value)) {
+            if ($this->isBlank($value) === false) {
                 return true;
             }
         }
@@ -889,7 +889,7 @@ class ProductImportService
             return $value->format('Y-m-d');
         }
 
-        if (is_object($value) && method_exists($value, '__toString')) {
+        if (is_object($value) && method_exists($value, '__toString') === true) {
             $value = (string) $value;
         }
 

@@ -46,7 +46,7 @@ class ProvisionAccount extends Command
         $email = strtolower(trim((string) $this->argument('email')));
         $role = (string) $this->option('role');
 
-        if (! array_key_exists($role, self::ROLE_LABELS)) {
+        if (array_key_exists($role, self::ROLE_LABELS) === false) {
             $this->error('Role must be one of: '.implode(', ', array_keys(self::ROLE_LABELS)).'.');
 
             return self::FAILURE;

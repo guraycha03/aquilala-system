@@ -34,7 +34,7 @@ class PasswordSetupController extends Controller
             return redirect()->route('login')->with('error', 'This password-setup link is invalid or has already been used. Ask your administrator to resend the invitation.');
         }
 
-        if (! $user->mustChangePassword()) {
+        if ($user->mustChangePassword() === false) {
             return redirect()->route('login')->with('success', 'Your account is already set up — sign in normally.');
         }
 

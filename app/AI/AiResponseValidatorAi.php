@@ -97,7 +97,7 @@ class AiResponseValidatorAi
         string $ai1Answer,
         array $context = [],
     ): ?array {
-        if (! $this->available()) {
+        if ($this->available() === false) {
             return null;
         }
 
@@ -126,7 +126,7 @@ class AiResponseValidatorAi
 
         // Only reasoning models accept this. Sending it to a plain chat
         // model is how a provider switch turns into a 400.
-        if (str_contains($model, 'gpt-oss')) {
+        if (str_contains($model, 'gpt-oss') === true) {
             $payload['reasoning_effort'] = 'low';
         }
 
@@ -255,7 +255,7 @@ PROMPT
     {
         $lines = [];
 
-        if (isset($context['coverage'])) {
+        if (isset($context['coverage']) === true) {
             $c = $context['coverage'];
             $lines[] = '- coverage: ' . (($c['reports'] ?? 0) . ' reports, '
                 . ($c['farmers'] ?? 0) . ' farmers, '
@@ -265,7 +265,7 @@ PROMPT
                 . ', last harvest: ' . ($c['last_harvest'] ?? 'none'));
         }
 
-        if (isset($context['totals'])) {
+        if (isset($context['totals']) === true) {
             $t = $context['totals'];
             $lines[] = '- totals: ' . (($t['yield_tons'] ?? 0) . ' MT yield, '
                 . ($t['area_ha'] ?? 0) . ' ha, '
@@ -273,39 +273,39 @@ PROMPT
                 . ', expenses: ₱' . ($t['expenses_php'] ?? 0));
         }
 
-        if (isset($context['by_crop']) && is_array($context['by_crop'])) {
+        if (isset($context['by_crop']) === true && is_array($context['by_crop']) === true) {
             $crops = array_map(fn (array $c) => $c['crop'] . ' (' . ($c['yield_per_ha'] ?? 'n/a') . ' MT/ha)', $context['by_crop']);
             $lines[] = '- by_crop: ' . implode('; ', $crops);
         }
 
-        if (isset($context['top_farmers_by_yield']) && is_array($context['top_farmers_by_yield'])) {
+        if (isset($context['top_farmers_by_yield']) === true && is_array($context['top_farmers_by_yield']) === true) {
             $farmers = array_map(fn (array $f) => $f['farmer'] . ' (' . ($f['yield_tons'] ?? 0) . ' MT)', array_slice($context['top_farmers_by_yield'], 0, 3));
             $lines[] = '- top_farmers_by_yield: ' . implode('; ', $farmers);
         }
 
-        if (isset($context['recent_vs_previous'])) {
+        if (isset($context['recent_vs_previous']) === true) {
             $r = $context['recent_vs_previous'];
             $lines[] = '- recent_vs_previous: ' . ($r['recent_label'] ?? '?') . ' vs ' . ($r['previous_label'] ?? '?')
                 . ', yield change: ' . ($r['yield_per_ha_change_pct'] ?? 'n/a') . '%';
         }
 
-        if (isset($context['facts'])) {
+        if (isset($context['facts']) === true) {
             $f = $context['facts'];
-            if (isset($f['crop']) && is_array($f['crop'])) {
+            if (isset($f['crop']) === true && is_array($f['crop']) === true) {
                 $cropName = $f['crop']['crop'] ?? $f['crop']['name'] ?? 'unknown';
                 $lines[] = '- crop facts: ' . $cropName
                     . ', typical yield: ' . ($f['crop']['typical_yield_per_ha'] ?? 'n/a') . ' per ha';
             }
-            if (isset($f['current_season']) && is_array($f['current_season'])) {
+            if (isset($f['current_season']) === true && is_array($f['current_season']) === true) {
                 $lines[] = '- current season: ' . ($f['current_season']['label'] ?? 'unknown');
             }
         }
 
-        if (isset($context['products']) && is_array($context['products'])) {
+        if (isset($context['products']) === true && is_array($context['products']) === true) {
             $lines[] = '- products retrieved: ' . count($context['products']) . ' item(s)';
         }
 
-        if (isset($context['quotation'])) {
+        if (isset($context['quotation']) === true) {
             $lines[] = '- quotation: ' . ($context['quotation']['quotation_number'] ?? 'none')
                 . ', total: ₱' . ($context['quotation']['total'] ?? 0);
         }
@@ -326,19 +326,19 @@ PROMPT
 
         $content = trim($content);
 
-        if (str_starts_with($content, '```')) {
+        if (str_starts_with($content, '```') === true) {
             $content = (string) preg_replace('/^```[a-z]*\s*|\s*```$/i', '', $content);
         }
 
         $decoded = json_decode($content, true);
 
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             if (preg_match('/\{.*\}/s', $content, $matches) === 1) {
                 $decoded = json_decode($matches[0], true);
             }
         }
 
-        if (! is_array($decoded)) {
+        if (is_array($decoded) === false) {
             return null;
         }
 

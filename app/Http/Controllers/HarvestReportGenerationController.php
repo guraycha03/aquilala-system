@@ -39,7 +39,7 @@ class HarvestReportGenerationController extends Controller
         abort_unless(auth()->user()?->role === 'admin', 403);
 
         $tab = (string) $request->query('tab', 'generate');
-        if (! in_array($tab, ['generate', 'saved', 'records'], true)) {
+        if (in_array($tab, ['generate', 'saved', 'records'], true) === false) {
             $tab = 'generate';
         }
 
@@ -76,7 +76,7 @@ class HarvestReportGenerationController extends Controller
 
         $recordSearch = trim((string) $request->query('record_q', ''));
         $recordSort = (string) $request->query('record_sort', 'date');
-        if (! in_array($recordSort, ['date', 'yield', 'expenses', 'area', 'crop'], true)) {
+        if (in_array($recordSort, ['date', 'yield', 'expenses', 'area', 'crop'], true) === false) {
             $recordSort = 'date';
         }
         $recordDir = $request->query('record_dir') === 'asc' ? 'asc' : 'desc';
@@ -386,7 +386,7 @@ class HarvestReportGenerationController extends Controller
                     . ($report->harvest_date?->format('Y') ?? '')
                 );
 
-                return str_contains($haystack, $needle);
+                return str_contains($haystack, $needle) === true;
             });
         }
 
@@ -436,7 +436,7 @@ class HarvestReportGenerationController extends Controller
         foreach ($labels as $key => $label) {
             $value = $filters[$key] ?? null;
 
-            if (is_array($value)) {
+            if (is_array($value) === true) {
                 $values = array_values(array_filter(array_map('strval', $value), fn (string $item) => $item !== ''));
                 if ($values !== []) {
                     $parts[] = $label . ': ' . implode(', ', $values);
@@ -445,7 +445,7 @@ class HarvestReportGenerationController extends Controller
                 continue;
             }
 
-            if (is_string($value) && $value !== '' && $value !== 'all' && $value !== 'both') {
+            if (is_string($value) === true && $value !== '' && $value !== 'all' && $value !== 'both') {
                 $parts[] = $label . ': ' . ($key === 'season' ? ucfirst($value) : $value);
             }
         }

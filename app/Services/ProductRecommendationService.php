@@ -95,7 +95,7 @@ class ProductRecommendationService
                     $ownQuotedProductIds,
                 );
 
-                if (! $this->recommendable($reasonCodes, $reasonData)) {
+                if ($this->recommendable($reasonCodes, $reasonData) === false) {
                     return null;
                 }
 
@@ -364,7 +364,7 @@ class ProductRecommendationService
 
         $query = $model::where('user_id', $user->id);
 
-        if ($activeOnly && method_exists($model, 'active')) {
+        if ($activeOnly && method_exists($model, 'active') === true) {
             $query->active();
         }
 

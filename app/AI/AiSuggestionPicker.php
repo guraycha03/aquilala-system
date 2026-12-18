@@ -36,7 +36,7 @@ class AiSuggestionPicker
     public function pick(array $candidates, string $cropType, string $season): ?array
     {
         try {
-            if (! $this->llm->available() || count($candidates) < 2) {
+            if ($this->llm->available() === false || count($candidates) < 2) {
                 return null;
             }
 
@@ -49,7 +49,7 @@ class AiSuggestionPicker
             ]));
 
             $cached = Cache::get($cacheKey);
-            if (is_array($cached) && $cached !== []) {
+            if (is_array($cached) === true && $cached !== []) {
                 return $cached;
             }
 
@@ -114,7 +114,7 @@ PROMPT;
      */
     private function validate(mixed $payload, array $candidates): ?array
     {
-        if (! is_array($payload) || ! is_array($payload['product_ids'] ?? null) || $payload['product_ids'] === []) {
+        if (is_array($payload) === false || is_array($payload['product_ids'] ?? null) === false || $payload['product_ids'] === []) {
             return null;
         }
 
@@ -123,15 +123,15 @@ PROMPT;
         $picks = [];
 
         foreach ($payload['product_ids'] as $id) {
-            if (! is_int($id)) {
+            if (is_int($id) === false) {
                 return null;
             }
-            if (! isset($byId[$id])) {
+            if (isset($byId[$id]) === false) {
                 return null;
             }
 
             $role = $byId[$id]['role'];
-            if (isset($filledRoles[$role])) {
+            if (isset($filledRoles[$role]) === true) {
                 continue; // one product per job — keep the first it chose
             }
             $filledRoles[$role] = true;

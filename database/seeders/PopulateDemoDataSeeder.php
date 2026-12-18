@@ -174,7 +174,7 @@ class PopulateDemoDataSeeder extends Seeder
                 continue;
             }
             $newSku = $product->sku;
-            if ($prefix !== 'OKR' && str_starts_with((string) $newSku, 'OKR-')) {
+            if ($prefix !== 'OKR' && str_starts_with((string) $newSku, 'OKR-') === true) {
                 $newSku = str_replace('OKR-', $prefix.'-', (string) $newSku);
             }
             // Never let a soft-deleted row's SKU block the rename.
@@ -541,7 +541,7 @@ class PopulateDemoDataSeeder extends Seeder
         $pending = array_slice(array_keys($farmers), 0, 2);
 
         foreach ($pending as $email) {
-            if (! isset($this->farmerMeta[$email])) {
+            if (isset($this->farmerMeta[$email]) === false) {
                 continue;
             }
             $farmer = $farmers[$email];
@@ -804,7 +804,7 @@ class PopulateDemoDataSeeder extends Seeder
 
         foreach ($plans as $email => $plan) {
             $farmer = $farmers[$email] ?? User::where('email', $email)->first();
-            if (! $farmer) {
+            if ($farmer === null) {
                 continue;
             }
             $store = User::where('email', $plan['store'])->first();

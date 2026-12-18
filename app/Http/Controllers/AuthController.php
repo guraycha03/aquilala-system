@@ -392,7 +392,7 @@ class AuthController extends Controller
             }
 
             $year = (int) ($period['year'] ?? 0);
-            if (!isset($byYear[$year])) {
+            if (isset($byYear[$year]) === false) {
                 $byYear[$year] = ['wet' => $blank(), 'dry' => $blank()];
             }
 

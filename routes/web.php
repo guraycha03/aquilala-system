@@ -74,7 +74,7 @@ Route::get('/crop-references/{file}', function (string $file) {
     abort_unless(
         $root !== false
             && $path !== false
-            && str_starts_with($path, $root . DIRECTORY_SEPARATOR),
+            && str_starts_with($path, $root . DIRECTORY_SEPARATOR) === true,
         404
     );
     abort_unless(preg_match('/\.(xlsx|xls|csv|pdf)$/i', $path) === 1, 404);
@@ -175,7 +175,7 @@ Route::middleware(['auth', 'password.setup'])->group(function () {
     Route::post('/settings/ui', function (Request $request) {
         $theme = (string) $request->input('theme');
 
-        if (! in_array($theme, array_keys(config('sidebar.themes')), true)) {
+        if (in_array($theme, array_keys(config('sidebar.themes')), true) === false) {
             return response()->json(['ok' => false, 'message' => 'Invalid theme.'], 422);
         }
 
@@ -198,7 +198,7 @@ Route::middleware(['auth', 'password.setup'])->group(function () {
     Route::post('/settings/theme', function (Request $request) {
         $mode = (string) $request->input('mode');
 
-        if (! in_array($mode, ['light', 'dark'], true)) {
+        if (in_array($mode, ['light', 'dark'], true) === false) {
             return response()->json(['ok' => false, 'message' => 'Invalid display theme.'], 422);
         }
 

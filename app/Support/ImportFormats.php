@@ -105,7 +105,7 @@ final class ImportFormats
             return false;
         }
 
-        return in_array(strtolower($extension), self::extensions(), true);
+        return in_array(strtolower($extension), self::extensions(), true) === true;
     }
 
     /**
@@ -117,6 +117,6 @@ final class ImportFormats
             return false;
         }
 
-        return in_array(strtolower($extension), self::templateExtensions(), true);
+        return in_array(strtolower($extension), self::templateExtensions(), true) === true;
     }
 }

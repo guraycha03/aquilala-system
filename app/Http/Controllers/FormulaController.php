@@ -97,7 +97,7 @@ class FormulaController extends Controller
 
         $changes = [];
         foreach (array_keys($payload) as $field) {
-            if (!$formula->isDirty($field)) {
+            if ($formula->isDirty($field) === false) {
                 continue;
             }
 
@@ -170,7 +170,7 @@ class FormulaController extends Controller
 
         $llm = app(\App\AI\AiLlmClient::class);
 
-        if (! $llm->available()) {
+        if ($llm->available() === false) {
             return response()->json(['error' => 'AI is currently unavailable.'], 503);
         }
 
@@ -193,19 +193,19 @@ class FormulaController extends Controller
             ],
         ], 512, 30);
 
-        if (! is_array($completion) || empty($completion['raw'])) {
+        if (is_array($completion) === false || empty($completion['raw']) === true) {
             return response()->json(['error' => 'AI did not return a suggestion.'], 502);
         }
 
         $parsed = json_decode($completion['raw'], true);
 
-        if (! is_array($parsed)) {
+        if (is_array($parsed) === false) {
             if (preg_match('/\{.*\}/s', (string) $completion['raw'], $m)) {
                 $parsed = json_decode($m[0], true);
             }
         }
 
-        if (! is_array($parsed)) {
+        if (is_array($parsed) === false) {
             return response()->json(['error' => 'AI response was not valid JSON.'], 502);
         }
 
@@ -308,7 +308,7 @@ class FormulaController extends Controller
         // bracket it — a window that excludes the rate would silently clamp
         // every quotation the moment the rule is saved.
         $rate = (float) $validated['rate_per_hectare'];
-        $min = isset($validated['min_rate_per_hectare']) ? (float) $validated['min_rate_per_hectare'] : null;
+        $min = isset($validated['min_rate_per_hectare']) === true ? (float) $validated['min_rate_per_hectare'] : null;
         $max = isset($validated['max_rate_per_hectare']) ? (float) $validated['max_rate_per_hectare'] : null;
         $boundErrors = [];
 

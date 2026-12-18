@@ -92,7 +92,7 @@ class CropsDirectoryIndexTest extends TestCase
             $response->assertOk();
             $response->assertSee('images/crops/okra.jpg', false);
         } finally {
-            if ($created && file_exists($file)) {
+            if ($created && file_exists($file) === true) {
                 unlink($file);
             }
         }
@@ -117,7 +117,7 @@ class CropsDirectoryIndexTest extends TestCase
             $response->assertSee('images/crops/corn.jpg', false);
             $response->assertDontSee('images/crops/corn.png', false);
         } finally {
-            if ($created && file_exists($file)) {
+            if ($created && file_exists($file) === true) {
                 unlink($file);
             }
         }

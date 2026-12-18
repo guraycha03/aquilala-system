@@ -384,7 +384,7 @@ class AdminStoreController extends Controller
         $types = $request->input('legal_document_types', []);
         $files = $request->file('legal_files', []);
 
-        if (! is_array($types) || ! is_array($files)) {
+        if (is_array($types) === false || is_array($files) === false) {
             return;
         }
 
@@ -426,7 +426,7 @@ class AdminStoreController extends Controller
         $types = $request->input('legal_document_types', []);
         $files = $request->file('legal_files', []);
 
-        if (! is_array($types) || ! is_array($files)) {
+        if (is_array($types) === false || is_array($files) === false) {
             return null;
         }
 

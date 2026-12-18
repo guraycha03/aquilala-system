@@ -241,7 +241,7 @@ class ProductController extends Controller
     private function hasAnyValue(array $data, array $keys): bool
     {
         foreach ($keys as $key) {
-            if (! array_key_exists($key, $data)) {
+            if (array_key_exists($key, $data) === false) {
                 continue;
             }
 
@@ -265,7 +265,7 @@ class ProductController extends Controller
     private function wasSubmitted(array $data, array $keys): bool
     {
         foreach ($keys as $key) {
-            if (array_key_exists($key, $data)) {
+            if (array_key_exists($key, $data) === true) {
                 return true;
             }
         }
@@ -289,11 +289,11 @@ class ProductController extends Controller
         array $keys,
         array $attributes
     ): bool {
-        if (! $this->wasSubmitted($validated, $keys)) {
+        if ($this->wasSubmitted($validated, $keys) === false) {
             return false;
         }
 
-        if (! $this->hasAnyValue($validated, $keys)) {
+        if ($this->hasAnyValue($validated, $keys) === false) {
             $product->{$relation}()->delete();
 
             return true;
@@ -625,7 +625,7 @@ class ProductController extends Controller
         $parts = [];
 
         foreach ($before as $key => $old) {
-            if (in_array($key, self::CHANGE_SKIP, true) || ! array_key_exists($key, $after)) {
+            if (in_array($key, self::CHANGE_SKIP, true) === true || array_key_exists($key, $after) === false) {
                 continue;
             }
 
@@ -968,7 +968,7 @@ class ProductController extends Controller
      */
     private function storeProductImages(Product $product, array $files): void
     {
-        $promoteFirstToMain = ! $product->mainImage()->exists();
+        $promoteFirstToMain = $product->mainImage() === false->exists();
         $isFirst = true;
 
         foreach ($files as $file) {
@@ -1042,7 +1042,7 @@ class ProductController extends Controller
             Storage::disk('public')->delete($image->file_path);
             $image->delete();
 
-            if ($wasMain && ! $product->mainImage()->exists()) {
+            if ($wasMain && $product->mainImage() === false->exists()) {
                 $product->images()->orderBy('id')->first()?->update(['image_type' => 'main']);
             }
         });

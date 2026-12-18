@@ -535,10 +535,10 @@ class HarvestAiInsightTest extends TestCase
             $messages = $request->data()['messages'] ?? [];
             $user = collect($messages)->firstWhere('role', 'user');
 
-            return is_array($user)
-                && str_contains((string) $user['content'], 'HARVEST REPORT CONTEXT')
-                && str_contains((string) $user['content'], '"reports": 5')
-                && str_contains((string) $user['content'], 'CURRENT ADMINISTRATOR QUESTION — answer this one only:');
+            return is_array($user) === true
+                && str_contains((string) $user['content'], 'HARVEST REPORT CONTEXT') === true
+                && str_contains((string) $user['content'], '"reports": 5') === true
+                && str_contains((string) $user['content'], 'CURRENT ADMINISTRATOR QUESTION — answer this one only:') === true;
         });
     }
 
@@ -565,11 +565,11 @@ class HarvestAiInsightTest extends TestCase
             $messages = $request->data()['messages'] ?? [];
             $user = collect($messages)->firstWhere('role', 'user');
 
-            return is_array($user)
-                && str_contains((string) $user['content'], 'CONVERSATION SO FAR')
-                && str_contains((string) $user['content'], 'Which season yielded more per hectare?')
-                && str_contains((string) $user['content'], 'The dry season did')
-                && str_contains((string) $user['content'], 'And the wet season?');
+            return is_array($user) === true
+                && str_contains((string) $user['content'], 'CONVERSATION SO FAR') === true
+                && str_contains((string) $user['content'], 'Which season yielded more per hectare?') === true
+                && str_contains((string) $user['content'], 'The dry season did') === true
+                && str_contains((string) $user['content'], 'And the wet season?') === true;
         });
     }
 

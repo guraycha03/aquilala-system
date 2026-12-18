@@ -59,7 +59,7 @@ class StoreDocument extends Model
 
     public static function isValidType(string $type): bool
     {
-        return in_array($type, self::TYPES, true);
+        return in_array($type, self::TYPES, true) === true;
     }
 
     /**
@@ -74,7 +74,8 @@ class StoreDocument extends Model
         $units = ['B', 'KB', 'MB', 'GB'];
         $size = (float) $this->size_bytes;
 
-        for ($i = 0; $i < count($units) - 1 && $size >= 1024; $i++) {
+        $unitCount = count($units);
+        for ($i = 0; $i < $unitCount - 1 && $size >= 1024; $i++) {
             $size /= 1024;
         }
 

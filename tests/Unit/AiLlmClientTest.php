@@ -20,7 +20,7 @@ class AiLlmClientTest extends TestCase
         ]);
 
         Http::fake(function ($request) {
-            if (str_contains($request->url(), 'api.groq.com')) {
+            if (str_contains($request->url(), 'api.groq.com') === true) {
                 return Http::response(['error' => 'unavailable'], 503);
             }
 
@@ -35,11 +35,11 @@ class AiLlmClientTest extends TestCase
 
         $this->assertSame('openrouter-fallback-model', $completion['model']);
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'api.groq.com')
+            return str_contains($request->url(), 'api.groq.com') === true
                 && ($request->data()['model'] ?? null) === 'groq-harvest-model';
         });
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'openrouter.ai')
+            return str_contains($request->url(), 'openrouter.ai') === true
                 && ($request->data()['model'] ?? null) === 'openrouter-fallback-model';
         });
     }

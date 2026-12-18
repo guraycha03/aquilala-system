@@ -93,7 +93,7 @@ class AdminEmailVerificationService
      */
     public static function verify(User $user, string $otp): User
     {
-        if (! $user->isPending()) {
+        if ($user->isPending() === false) {
             throw new InvalidOtpException('This account is not awaiting email verification.');
         }
 

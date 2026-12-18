@@ -75,7 +75,7 @@ class ImportUploadVault
 
         $disk = Storage::disk(self::DISK);
 
-        if (! $disk->exists($stagedPath)) {
+        if ($disk->exists($stagedPath) === false) {
             return null;
         }
 
@@ -86,7 +86,7 @@ class ImportUploadVault
             date('Ymd_His').'_'.Str::random(6).'_'.self::safeName($originalName)
         );
 
-        if (! $disk->move($stagedPath, $target)) {
+        if ($disk->move($stagedPath, $target) === false) {
             return null;
         }
 

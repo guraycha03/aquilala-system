@@ -22,7 +22,7 @@ class RoleMiddleware
             abort(403);
         }
 
-        if (! in_array($user->role, $roles, true)) {
+        if (in_array($user->role, $roles, true) === false) {
             abort(403);
         }
 

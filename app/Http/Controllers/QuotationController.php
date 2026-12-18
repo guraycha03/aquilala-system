@@ -494,7 +494,7 @@ PROMPT;
             $product = Product::with(['category.parent', 'cropTypes', 'decisionFormulas'])
                 ->find($request->integer('product_id'));
 
-            if (! $product || ! $quotables->isQuotable($product)) {
+            if (! $product || $quotables->isQuotable($product) === false) {
                 return redirect()->route('farmer.quotations.request')
                     ->with('error', 'That product is not available for cost quotation.');
             }
@@ -520,8 +520,8 @@ PROMPT;
                 ->all();
             $selectedIds = array_values(array_diff($selectedIds, $deselectedIds));
 
-            if (! in_array($product->id, $deselectedIds, true)
-                && ! in_array($product->id, $selectedIds, true)) {
+            if (in_array($product->id, $deselectedIds, true) === false
+                && in_array($product->id, $selectedIds, true) === false) {
                 $selectedIds[] = $product->id;
             }
 
@@ -663,9 +663,9 @@ PROMPT;
         // for the submitted crop and season.
         $selectedProductIds = [];
         $deselectedProductIds = [];
-        if (! empty($validated['selected_product_ids'])) {
+        if (empty($validated['selected_product_ids']) === false) {
             $decoded = json_decode($validated['selected_product_ids'], true);
-            if (! is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+            if (is_array($decoded) === false || json_last_error() !== JSON_ERROR_NONE) {
                 return back()->withErrors([
                     'selected_product_ids' => 'The selected product list is invalid. Please choose your products again.',
                 ])->withInput();
@@ -692,12 +692,12 @@ PROMPT;
                 $invalid = collect($requestedIds)->contains(function (int $id) use ($products, $quotables, $cropType, $validated) {
                     $product = $products->get($id);
 
-                    return ! $product || ! $quotables->isCompatible(
+                    return ! $product || $quotables->isCompatible(
                         $product,
                         $cropType,
                         $validated['season'],
                         $validated['variety_key']
-                    );
+                    ) === false;
                 });
 
                 if ($invalid === true) {
@@ -709,9 +709,9 @@ PROMPT;
                 $selectedProductIds = $requestedIds;
             }
         }
-        if (! empty($validated['deselected_product_ids'])) {
+        if (empty($validated['deselected_product_ids']) === false) {
             $decoded = json_decode($validated['deselected_product_ids'], true);
-            if (! is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+            if (is_array($decoded) === false || json_last_error() !== JSON_ERROR_NONE) {
                 return back()->withErrors([
                     'selected_product_ids' => 'The product exclusions are invalid. Please choose your products again.',
                 ])->withInput();
@@ -880,7 +880,7 @@ PROMPT;
         $end = $toDate;
 
         // Period preset only applies when the user hasn't chosen custom dates.
-        if (in_array($period, ['today', '7days', '30days', 'month'], true) && ! $from && ! $to) {
+        if (in_array($period, ['today', '7days', '30days', 'month'], true) === true && ! $from && ! $to) {
             [$periodStart, $periodEnd] = match ($period) {
                 'today' => [now()->startOfDay(), now()->endOfDay()],
                 '7days' => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
@@ -1035,7 +1035,7 @@ PROMPT;
     {
         // Verify this store's products are in the quotation
         $involvedStoreIds = $quotation->getInvolvedStoreIds();
-        if (! in_array(Auth::id(), $involvedStoreIds)) {
+        if (in_array(Auth::id(), $involvedStoreIds) === false) {
             abort(403, 'You do not have access to this quotation.');
         }
 
@@ -1231,7 +1231,7 @@ FORMATTING RULES:
                     }
                     // A bullet or a table row is the model listing products
                     // in sentences — the cards do that better.
-                    if (preg_match('/^([-*+]|\d+[.)])\s+/', $trimmed) || str_starts_with($trimmed, '|')) {
+                    if (preg_match('/^([-*+]|\d+[.)])\s+/', $trimmed) || str_starts_with($trimmed, '|') === true) {
                         continue;
                     }
                     $context[] = $trimmed;
@@ -1364,7 +1364,7 @@ FORMATTING RULES:
             ? app(CropLibraryService::class)->varietyByKey($cropName, $varietyKey)
             : null;
 
-        if (! empty($option['name'])) {
+        if (empty($option['name']) === false) {
             return (string) $option['name'];
         }
 
@@ -1388,7 +1388,7 @@ FORMATTING RULES:
 
         foreach ($quotations as $q) {
             $crop = $this->canonicalCropName($q->crop_type);
-            if (! isset($cropDemand[$crop])) {
+            if (isset($cropDemand[$crop]) === false) {
                 $cropDemand[$crop] = [
                     'crop' => $crop,
                     'count' => 0,
@@ -1402,7 +1402,7 @@ FORMATTING RULES:
             $cropDemand[$crop]['total_value'] += (float) $q->estimated_total_cost;
 
             $variety = $this->varietyLabel($q->variety, $q->variety_key, $crop);
-            if ($variety && ! in_array($variety, $cropDemand[$crop]['varieties'], true)) {
+            if ($variety && in_array($variety, $cropDemand[$crop]['varieties'], true) === false) {
                 $cropDemand[$crop]['varieties'][] = $variety;
             }
 
@@ -1412,7 +1412,7 @@ FORMATTING RULES:
                 }
 
                 $pid = $item->product_id;
-                if (! isset($productDemand[$pid])) {
+                if (isset($productDemand[$pid]) === false) {
                     // gallery sorts the main image first and falls back to the
                     // local placeholder, so the ranked list never has a gap.
                     $image = $item->product->gallery->first()?->card_url
@@ -1442,7 +1442,7 @@ FORMATTING RULES:
                     ->unique();
 
                 foreach ($linkedCrops as $linkedCrop) {
-                    if (! in_array($linkedCrop, $productDemand[$pid]['crops'], true)) {
+                    if (in_array($linkedCrop, $productDemand[$pid]['crops'], true) === false) {
                         $productDemand[$pid]['crops'][] = $linkedCrop;
                     }
                 }

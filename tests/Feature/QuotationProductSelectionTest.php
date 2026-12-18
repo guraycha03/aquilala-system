@@ -212,7 +212,7 @@ class QuotationProductSelectionTest extends TestCase
             ->assertOk();
 
         $page->assertViewHas('cropTypes', fn ($crops) => in_array('Rice', $crops, true)
-            && in_array('Corn', $crops, true));
+            && in_array('Corn', $crops, true) === true);
         $page->assertViewHas('selectedProductOptions', fn ($options) => count($options) === 2);
     }
 
@@ -463,7 +463,7 @@ class QuotationProductSelectionTest extends TestCase
 
         $response->assertOk();
         $html = $response->getContent();
-        $this->assertTrue(str_contains($html, 'type="checkbox"'), 'The crop list should use checkboxes.');
+        $this->assertTrue(str_contains($html, 'type="checkbox"') === true, 'The crop list should use checkboxes.');
         $this->assertMatchesRegularExpression(
             '/<input[^>]*value="Rice"[^>]*checked(?:="checked")?[^>]*>/',
             $html,

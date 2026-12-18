@@ -84,7 +84,7 @@ class CreateAdmin extends Command
         );
 
         $this->line('');
-        if (! $this->confirm('Create this administrator account?')) {
+        if ($this->confirm('Create this administrator account?') === false) {
             $this->info('Cancelled. No account was created.');
 
             return self::SUCCESS;

@@ -153,7 +153,7 @@ final class AiConversationContext
 
     private static function stringOrNull(mixed $value): ?string
     {
-        if (! is_string($value)) {
+        if (is_string($value) === false) {
             return null;
         }
 

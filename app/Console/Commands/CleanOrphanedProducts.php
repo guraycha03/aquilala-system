@@ -75,13 +75,13 @@ class CleanOrphanedProducts extends Command
             );
         }
 
-        if (! $this->option('execute')) {
+        if ($this->option('execute') === false) {
             $this->comment('No changes made. Re-run with --execute after reviewing this list.');
 
             return self::SUCCESS;
         }
 
-        if (! $this->confirm('Permanently remove these orphaned products and archived known seeded accounts?')) {
+        if ($this->confirm('Permanently remove these orphaned products and archived known seeded accounts?') === false) {
             $this->info('Cancelled. No changes made.');
 
             return self::SUCCESS;

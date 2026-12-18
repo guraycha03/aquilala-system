@@ -49,7 +49,7 @@ return new class extends Migration
 
                     $name = trim((string) $product->name);
 
-                    if (str_contains($name, '— ' . $measure)) {
+                    if (str_contains($name, '— ' . $measure) === true) {
                         continue;
                     }
 

@@ -32,7 +32,7 @@ class UserInvitationService
     public static function approveRegistration(User $user): void
     {
         throw_if(
-            ! $user->isPending(),
+            $user->isPending() === false,
             new InvalidActivationTokenException('This account is not awaiting activation.')
         );
 
@@ -59,7 +59,7 @@ class UserInvitationService
      */
     public static function rejectRegistration(User $user): void
     {
-        if (! $user->isPending()) {
+        if ($user->isPending() === false) {
             throw new InvalidActivationTokenException('Only pending accounts can be rejected.');
         }
 
@@ -190,7 +190,7 @@ return User::create([
      */
     public static function issueActivation(User $user): void
     {
-        if (! $user->isPending()) {
+        if ($user->isPending() === false) {
             throw new InvalidActivationTokenException('Only pending accounts can be issued an activation code.');
         }
 
@@ -218,11 +218,11 @@ return User::create([
      */
     public static function issueSetPassword(User $user): void
     {
-        if (! $user->isActive()) {
+        if ($user->isActive() === false) {
             throw new InvalidActivationTokenException('Only imported (active) accounts can receive a password-setup email.');
         }
 
-        if (! $user->mustChangePassword()) {
+        if ($user->mustChangePassword() === false) {
             throw new InvalidActivationTokenException('This account has already set a permanent password.');
         }
 

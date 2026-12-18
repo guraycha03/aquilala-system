@@ -57,7 +57,7 @@ final class LandPartitioner
     }
 
     public static function polyCentroid(array $poly): array {
-        if (empty($poly)) return ['x' => 400, 'y' => 270];
+        if (empty($poly) === true) return ['x' => 400, 'y' => 270];
         $areaSum = 0.0; $cx = 0.0; $cy = 0.0;
         $n = count($poly);
         for ($i = 0; $i < $n; $i++) {

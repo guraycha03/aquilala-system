@@ -141,7 +141,7 @@ class AdminUserController extends Controller
                     ->with('error', 'That member either does not exist or already has an account. Choose someone from the list instead.');
             }
 
-            if (! $member->isActive()) {
+            if ($member->isActive() === false) {
                 return redirect()
                     ->route('admin.users.create', ['type' => 'farmer'])
                     ->with('error', "{$member->fullName()}'s member record is inactive. Reactivate it on the Members page before creating an account.");
@@ -153,7 +153,7 @@ class AdminUserController extends Controller
         $type = $request->query('type');
 
         if ($type === 'admin') {
-            if (! $this->adminCreationIsVerified($request)) {
+            if ($this->adminCreationIsVerified($request) === false) {
                 return view('admin.users.create-admin-gate');
             }
 
@@ -262,14 +262,14 @@ class AdminUserController extends Controller
         ]);
 
         // Role is only reassignable for non-admin accounts.
-        if (empty($validated['role']) && $user->role === 'admin') {
+        if (empty($validated['role']) === true && $user->role === 'admin') {
             $validated['role'] = 'admin';
         }
 
         // Normalise blank contact/address fields to NULL so the unique
         // phone index can hold multiple blank rows.
         foreach (['phone', 'barangay', 'city', 'province'] as $field) {
-            if (isset($validated[$field]) && trim((string) $validated[$field]) === '') {
+            if (isset($validated[$field]) === true && trim((string) $validated[$field]) === '') {
                 $validated[$field] = null;
             }
         }
@@ -332,7 +332,7 @@ class AdminUserController extends Controller
             return back()->with('error', "{$user->name} is already an administrator.");
         }
 
-        if (! $user->isActive()) {
+        if ($user->isActive() === false) {
             return back()->with(
                 'error',
                 "{$user->name}'s account is still {$user->status}. Only an active account can be granted administrator access."
@@ -424,7 +424,7 @@ class AdminUserController extends Controller
 
         $member = Member::find($validated['member_id']);
 
-        if ($member === null || ! $member->isActive()) {
+        if ($member === null || $member->isActive() === false) {
             $who = $member?->fullName() ?? 'That member';
 
             return $this->invitationFailure(
@@ -532,7 +532,7 @@ class AdminUserController extends Controller
         // The route sits behind role:admin, but the invariant belongs here too.
         abort_unless($granter !== null && $granter->role === 'admin', 403);
 
-        if (! $this->adminCreationIsVerified($request)) {
+        if ($this->adminCreationIsVerified($request) === false) {
             return redirect()
                 ->route('admin.users.create', ['type' => 'admin'])
                 ->withErrors(['key' => 'Verify the emailed administrator creation key before submitting this form.']);
@@ -728,7 +728,7 @@ class AdminUserController extends Controller
      */
     public function resend(Request $request, User $user): JsonResponse|RedirectResponse
     {
-        $alreadySetUp = $user->isActive() && ! $user->mustChangePassword();
+        $alreadySetUp = $user->isActive() && $user->mustChangePassword() === false;
 
         if ($alreadySetUp || $user->isDisabled()) {
             $message = $alreadySetUp

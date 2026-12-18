@@ -39,7 +39,7 @@ class FarmerCropController extends Controller
             'used_land_area' => $usedArea,
             'remaining_land' => $remainingLand,
             'estimated_cost' => $totalEstimatedCost,
-            'land_area_is_default' => ! $user->hasAdminSetLandArea(),
+            'land_area_is_default' => $user->hasAdminSetLandArea() === false,
         ];
 
         $allCrops = Crop::where('is_category_placeholder', false)->orderBy('name')->get();
@@ -111,7 +111,7 @@ class FarmerCropController extends Controller
         $cropInfo = [];
         foreach (Crop::all() as $crop) {
             $entry = $library->forName($crop->name);
-            if (! $entry) {
+            if ($entry === null) {
                 $cropDefaults[$crop->id] = [
                     'name' => $crop->name,
                     'default_yield_per_ha' => 0,
@@ -229,7 +229,7 @@ class FarmerCropController extends Controller
         // 1) Exact variety-name match, e.g. product "Tjeremas Seeds" vs variety "Tjeremas"
         foreach ($varieties as $variety) {
             $varietyName = strtolower($variety->variety_name ?? '');
-            if (mb_strlen($varietyName) >= 4 && str_contains($productName, $varietyName)) {
+            if (mb_strlen($varietyName) >= 4 && str_contains($productName, $varietyName) === true) {
                 return $variety;
             }
         }
@@ -248,7 +248,7 @@ class FarmerCropController extends Controller
         // 3) Generic registration code substring, e.g. "IR69726-29-1-2-2-2"
         foreach ($varieties as $variety) {
             $reg = strtolower($variety->registration_number ?? '');
-            if (mb_strlen($reg) >= 5 && str_contains($productName, $reg)) {
+            if (mb_strlen($reg) >= 5 && str_contains($productName, $reg) === true) {
                 return $variety;
             }
         }
@@ -302,7 +302,7 @@ class FarmerCropController extends Controller
         // trackable (stage updates, harvest reports).
         $validated['confirmation_status'] = FarmerCrop::CONFIRMATION_PENDING;
 
-        if (blank($validated['batch_name'] ?? null)) {
+        if (blank($validated['batch_name'] ?? null) === true) {
             $crop = Crop::find($validated['crop_id']);
             $validated['batch_name'] = FarmerCrop::uniqueBatchName(
                 Auth::id(),
@@ -329,7 +329,7 @@ class FarmerCropController extends Controller
         // Growth-stage management (including marking harvested) only opens up
         // once an admin has confirmed the planting. Notes alone stay editable
         // so a farmer can still correct remarks while waiting.
-        if (! $farmerCrop->isConfirmed() && $request->input('growth_stage') !== $farmerCrop->growth_stage) {
+        if ($farmerCrop->isConfirmed() === false && $request->input('growth_stage') !== $farmerCrop->growth_stage) {
             return back()->withErrors([
                 'growth_stage' => 'This crop batch is '.strtolower($farmerCrop->confirmation_status_label)
                     .'. Growth stages unlock once an admin confirms the planting.',

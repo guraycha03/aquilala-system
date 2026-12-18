@@ -855,9 +855,9 @@ class GeneratedHarvestReportTest extends TestCase
             $messages = $request->data()['messages'] ?? [];
             $userMessage = collect($messages)->firstWhere('role', 'user')['content'] ?? '';
 
-            return str_contains($request->url(), 'api.groq.com')
+            return str_contains($request->url(), 'api.groq.com') === true
                 && ($request->data()['model'] ?? null) === 'harvest-test-model'
-                && str_contains($userMessage, '"yield_tons": "6.00"');
+                && str_contains($userMessage, '"yield_tons": "6.00"') === true;
         });
     }
 

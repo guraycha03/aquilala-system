@@ -47,7 +47,7 @@ class ProductRowAiFixer
      */
     public function suggest(array $rows, array $categoryNames): array
     {
-        if (! $this->isAvailable() || $rows === []) {
+        if ($this->isAvailable() === false || $rows === []) {
             return [];
         }
 

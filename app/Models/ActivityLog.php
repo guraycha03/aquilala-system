@@ -220,7 +220,7 @@ class ActivityLog extends Model
         $prefix = explode('.', (string) $this->type)[0];
 
         foreach (self::CATEGORY_PREFIXES as $category => $prefixes) {
-            if (in_array($prefix, $prefixes, true)) {
+            if (in_array($prefix, $prefixes, true) === true) {
                 return $category;
             }
         }
@@ -352,7 +352,7 @@ class ActivityLog extends Model
      */
     public function getEventStateAttribute(): ?string
     {
-        if (! str_starts_with((string) $this->type, 'event.')) {
+        if (str_starts_with((string) $this->type, 'event.') === false) {
             return null;
         }
 

@@ -23,7 +23,7 @@ class AdminAuditController extends Controller
         $period = (string) $request->query('period', 'all');
         $userId = (string) $request->query('user_id', '');
 
-        if (! in_array($category, ['auth', 'account'], true)) {
+        if (in_array($category, ['auth', 'account'], true) === false) {
             $category = '';
         }
 
@@ -47,7 +47,7 @@ class AdminAuditController extends Controller
             $query->inCategory($category);
         }
 
-        if ($userId !== '' && ctype_digit($userId)) {
+        if ($userId !== '' && ctype_digit($userId) === true) {
             $query->where(function ($q) use ($userId) {
                 $q->where('user_id', (int) $userId)
                     ->orWhere('actor_id', (int) $userId);

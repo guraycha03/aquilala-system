@@ -32,7 +32,7 @@ class AdminArchiveController extends Controller
             ],
         ];
 
-        abort_unless(isset($types[$type]), 404);
+        abort_unless(isset($types[$type]) === true, 404);
 
         return view('admin.archive.index', [
             'type' => $type,

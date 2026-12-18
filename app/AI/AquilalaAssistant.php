@@ -640,7 +640,7 @@ class AquilalaAssistant
         $skipModel = AiIntent::isDeterministicOnly($intent)
             || $contextData['quotation'] === null && $intent === AiIntent::QUOTATION
             || $contextData['missing'] !== []
-            || (($user?->role === 'store_owner') && in_array($intent, [AiIntent::GENERAL_FARMING, AiIntent::FARMING_ADVICE], true))
+            || (($user?->role === 'store_owner') && in_array($intent, [AiIntent::GENERAL_FARMING, AiIntent::FARMING_ADVICE], true) === true)
             || ($contextData['products'] === [] && $this->hasNoNarrative($contextData)
                 && ! ($intent === AiIntent::UNSUPPORTED && $this->llm->available())
                 && $intent !== AiIntent::GENERAL_FARMING
@@ -690,7 +690,7 @@ class AquilalaAssistant
             // keeps the deterministic ranking.
             if (($routing['category_recommendation'] ?? false) === true
                 && $source === 'ai'
-                && ! empty($result['product_ids'])) {
+                && empty($result['product_ids']) === false) {
                 $chosen = array_flip(array_map('intval', $result['product_ids']));
                 $narrowed = array_values(array_filter(
                     $contextData['products'],
@@ -1070,7 +1070,7 @@ class AquilalaAssistant
         if (in_array($intent, [
             AiIntent::COST_ESTIMATION,
             AiIntent::PRODUCT_SEARCH,
-        ], true)) {
+        ], true) === true) {
             return false;
         }
 
@@ -1189,7 +1189,7 @@ class AquilalaAssistant
                     AiIntent::PRODUCT_RECOMMENDATION,
                     AiIntent::COST_ESTIMATION,
                     AiIntent::STORE_DEMAND,
-                ], true)) {
+                ], true) === true) {
                     $ai2 = $this->validatorAi->validate(
                         $message,
                         $user?->role ?? 'guest',
@@ -1265,7 +1265,7 @@ class AquilalaAssistant
         $text = mb_strtolower($answer);
 
         foreach (self::META_ANSWER_MARKERS as $marker) {
-            if (str_contains($text, $marker)) {
+            if (str_contains($text, $marker) === true) {
                 return true;
             }
         }
@@ -1294,7 +1294,7 @@ class AquilalaAssistant
             $key = $this->lineKey($line);
 
             if ($key !== '') {
-                if (isset($seen[$key])) {
+                if (isset($seen[$key]) === true) {
                     continue;
                 }
                 $seen[$key] = true;
@@ -1350,7 +1350,7 @@ class AquilalaAssistant
         // A comparison the system cannot make is answered before the intent's
         // own handler, because the intent was chosen from a word like "yield"
         // that has nothing to do with the data the handler would read.
-        if (isset($routing['comparison']) && is_array($routing['comparison'])) {
+        if (isset($routing['comparison']) === true && is_array($routing['comparison']) === true) {
             return $this->unrankedComparisonAnswer($routing['comparison']);
         }
 
@@ -1405,7 +1405,7 @@ class AquilalaAssistant
 
         $reply = 'Hi! How can I help you today?';
 
-        if (! empty($season['label'])) {
+        if (empty($season['label']) === false) {
             $reply .= ' It is **' . $season['label'] . '** in Bulan right now'
                 . (($season['sub_season'] ?? '') !== '' ? ' — ' . $season['sub_season'] : '')
                 . '.';
@@ -1950,7 +1950,7 @@ class AquilalaAssistant
 
         $directory = $contextData['facts']['crop_directory'] ?? null;
 
-        if (is_array($directory) && ! empty($directory['url'])) {
+        if (is_array($directory) === true && empty($directory['url']) === false) {
             $lines[] = '';
             $lines[] = $tagalog
                 ? 'Tingnan ang [Crop Directory](' . $directory['url'] . ') para sa larawan at buong gabay sa ' . $crop . '.'
@@ -1987,7 +1987,7 @@ class AquilalaAssistant
         // formulas produced quantities, rates and a total. This is the
         // recommendation the flow promised, and its numbers are the rows the
         // engine itself computed, never a product list reinterpreted.
-        if (is_array($recommendation)
+        if (is_array($recommendation) === true
             && ($recommendation['status'] ?? null) === CropRecommendationEngine::STATUS_OK) {
             return implode("\n", $this->engineRecommendationLines($recommendation));
         }
@@ -2119,7 +2119,7 @@ class AquilalaAssistant
 
         // The estimate stands on the assumption above, so the correction is part
         // of the answer rather than a separate question that replaces it.
-        if (in_array('season', $missing, true)) {
+        if (in_array('season', $missing, true) === true) {
             $lines[] = '';
             $lines[] = 'Are you planting in the **wet season** or the **dry season**? '
                 . 'The rates differ, so tell me and I will confirm the number.';
@@ -2153,7 +2153,7 @@ class AquilalaAssistant
 
         // An expired estimate is history. Say so plainly, instead of sending
         // the reader off to act on a price that has since moved.
-        if (! empty($quotation['is_expired'])) {
+        if (empty($quotation['is_expired']) === false) {
             $lines[] = '**This estimate has expired** (its window closed on ' . $quotation['valid_until'] . '). '
                 . 'The figures are the ones it was made with and the prices may have moved since. '
                 . 'Generate a new estimate for current prices and stock.';
@@ -2186,7 +2186,7 @@ class AquilalaAssistant
 
         $lines = ['### ' . $facts['crop'] . ' in Bulan, Sorsogon', ''];
 
-        if (! empty($facts['local_name'])) {
+        if (empty($facts['local_name']) === false) {
             $lines[] = $facts['local_name'];
         }
 
@@ -2216,7 +2216,7 @@ class AquilalaAssistant
     {
         $demand = $contextData['facts']['store_demand'] ?? null;
 
-        if (! is_array($demand) || ($demand['total_quotations'] ?? 0) === 0) {
+        if (is_array($demand) === false || ($demand['total_quotations'] ?? 0) === 0) {
             return 'No farmer has quoted your products yet, so there is nothing trending to report. '
                 . 'As soon as a farmer creates a quotation that includes your items, the numbers land here.';
         }
@@ -2282,7 +2282,7 @@ class AquilalaAssistant
             return implode("\n", $lines);
         }
 
-        if (! empty($season['label'])) {
+        if (empty($season['label']) === false) {
             $lines[] = 'It is **' . $season['label'] . '**' . ($season['typical_weather'] ? ' — ' . $season['typical_weather'] : '') . '.';
             $lines[] = '';
         }
@@ -2386,15 +2386,15 @@ class AquilalaAssistant
     {
         $area = $routing['slots']['area'] ?? null;
 
-        if (in_array('crop', $missing, true)) {
+        if (in_array('crop', $missing, true) === true) {
             return 'Which crop are you asking about — for example rice, corn, or vegetables?';
         }
 
-        if (in_array('crop_category', $missing, true)) {
+        if (in_array('crop_category', $missing, true) === true) {
             return 'Are you after a **fruit crop**, a **vegetable**, or a **rice or corn** planting?';
         }
 
-        if (in_array('area', $missing, true) || ($area === null && $this->wantsArea($routing['intent']))) {
+        if (in_array('area', $missing, true) === true || ($area === null && $this->wantsArea($routing['intent']))) {
             // Naming the crop keeps the turn about the farmer's own question
             // — they asked about rice, so the question about rice.
             return ($crop !== null && $crop !== '')
@@ -2402,7 +2402,7 @@ class AquilalaAssistant
                 : 'I can help work that out for you. What is your farm area in hectares?';
         }
 
-        if (in_array('season', $missing, true)) {
+        if (in_array('season', $missing, true) === true) {
             return 'I can find the products for **' . $crop . '**. Are you planting in the **wet season** or the **dry season**?';
         }
 
@@ -2414,7 +2414,7 @@ class AquilalaAssistant
      */
     private function wantsArea(string $intent): bool
     {
-        return in_array($intent, [AiIntent::COST_ESTIMATION, AiIntent::PRODUCT_RECOMMENDATION, AiIntent::FERTILIZER_ADVICE], true);
+        return in_array($intent, [AiIntent::COST_ESTIMATION, AiIntent::PRODUCT_RECOMMENDATION, AiIntent::FERTILIZER_ADVICE], true) === true;
     }
 
     // ────────────────────────────────────────────────────────────
@@ -2465,26 +2465,26 @@ class AquilalaAssistant
         $lower = mb_strtolower(trim($message));
 
         $hasTrigger = str_contains($lower, 'page')
-            || str_contains($lower, 'where')
-            || str_contains($lower, 'find')
-            || str_contains($lower, 'link')
-            || str_contains($lower, 'open')
-            || str_contains($lower, 'navigate')
-            || str_contains($lower, 'menu')
-            || str_contains($lower, 'location')
-            || str_contains($lower, 'go to')
-            || str_contains($lower, 'take me')
-            || str_contains($lower, 'pano')
-            || str_contains($lower, 'paano')
-            || str_contains($lower, 'makikita')
-            || str_contains($lower, 'saan')
-            || str_contains($lower, 'punntahan')
-            || str_contains($lower, 'show')
-            || str_contains($lower, 'list')
-            || str_contains($lower, 'tell me')
-            || str_contains($lower, 'add')
-            || str_contains($lower, 'create')
-            || str_contains($lower, 'manage');
+            || str_contains($lower, 'where') === true
+            || str_contains($lower, 'find') === true
+            || str_contains($lower, 'link') === true
+            || str_contains($lower, 'open') === true
+            || str_contains($lower, 'navigate') === true
+            || str_contains($lower, 'menu') === true
+            || str_contains($lower, 'location') === true
+            || str_contains($lower, 'go to') === true
+            || str_contains($lower, 'take me') === true
+            || str_contains($lower, 'pano') === true
+            || str_contains($lower, 'paano') === true
+            || str_contains($lower, 'makikita') === true
+            || str_contains($lower, 'saan') === true
+            || str_contains($lower, 'punntahan') === true
+            || str_contains($lower, 'show') === true
+            || str_contains($lower, 'list') === true
+            || str_contains($lower, 'tell me') === true
+            || str_contains($lower, 'add') === true
+            || str_contains($lower, 'create') === true
+            || str_contains($lower, 'manage') === true;
 
         if (! $hasTrigger) {
             return null;
@@ -2512,13 +2512,13 @@ class AquilalaAssistant
 
         if ($isLocationQuestion) {
             foreach (self::PAGE_SYNONYMS as $label => $synonyms) {
-                if (! isset($pages[$label])) {
+                if (isset($pages[$label]) === false) {
                     continue;
                 }
 
                 $hits = count(array_intersect($synonyms, $messageWords));
 
-                if ($hits > 0 && (! isset($matches[$label]) || $matches[$label]['score'] < $hits)) {
+                if ($hits > 0 && (isset($matches[$label]) === false || $matches[$label]['score'] < $hits)) {
                     $matches[$label] = ['route' => $pages[$label], 'score' => $hits];
                 }
             }
@@ -2653,7 +2653,7 @@ class AquilalaAssistant
     {
         $weather = \App\Services\WeatherService::getCurrentWeather();
 
-        if (empty($weather['is_available'])) {
+        if (empty($weather['is_available']) === true) {
             return 'Current weather for **Bulan, Sorsogon** is temporarily unavailable. Please try again in a moment.';
         }
 
@@ -2691,7 +2691,7 @@ class AquilalaAssistant
 
         // Store accounts hold no harvest records at all; the harvest branch
         // below already tells them that in their own terms.
-        if (! in_array($role, ['farmer', 'admin'], true)) {
+        if (in_array($role, ['farmer', 'admin'], true) === false) {
             return null;
         }
 
@@ -2753,7 +2753,7 @@ class AquilalaAssistant
         $namedYear = isset($yearMatch[1]) ? (int) $yearMatch[1] : null;
 
         if ($namedYear !== null) {
-            if (! isset($byYear[$namedYear])) {
+            if (isset($byYear[$namedYear]) === false) {
                 return $make(
                     'There are no harvest records for ' . $namedYear . '. '
                     . ($mine ? 'Your records' : 'The records held') . ' cover ' . $range . '.'
@@ -2845,7 +2845,7 @@ class AquilalaAssistant
         foreach ($catalog as $crop) {
             $days = $crop['maturity_days'] ?? null;
 
-            if (! is_numeric($days) || (int) $days <= 0 || empty($crop['name'])) {
+            if (is_numeric($days) === false || (int) $days <= 0 || empty($crop['name']) === true) {
                 continue;
             }
 
@@ -3019,7 +3019,7 @@ class AquilalaAssistant
         }
 
         // Show recent reports for "today" or "week" queries
-        if (in_array($periodType, ['today', 'week'])) {
+        if (in_array($periodType, ['today', 'week']) === true) {
             $recent = $reports->sortByDesc('harvest_date')->take(5);
             $lines[] = '';
             $lines[] = '**Recent harvests:**';
@@ -3088,7 +3088,7 @@ class AquilalaAssistant
 
         $season = $contextData['facts']['season_profile'] ?? [];
 
-        if (! empty($season['label'])) {
+        if (empty($season['label']) === false) {
             return $base . ($tagalog
                 ? ' Sa Bulan ngayon ay **' . $season['label'] . '**.'
                 : ' It is **' . $season['label'] . '** in Bulan right now.');
@@ -3455,7 +3455,7 @@ class AquilalaAssistant
             return true;
         }
 
-        if (! $this->assistantIsGreetingFlexible($message)) {
+        if ($this->assistantIsGreetingFlexible($message) === false) {
             return false;
         }
 
@@ -3516,12 +3516,12 @@ class AquilalaAssistant
         $names = [];
 
         foreach ($contextData['facts']['crops'] ?? [] as $crop) {
-            if (isset($crop['name'])) {
+            if (isset($crop['name']) === true) {
                 $names[] = (string) $crop['name'];
             }
         }
 
-        if (isset($contextData['facts']['crop']['crop'])) {
+        if (isset($contextData['facts']['crop']['crop']) === true) {
             $names[] = (string) $contextData['facts']['crop']['crop'];
         }
 
@@ -3561,7 +3561,7 @@ class AquilalaAssistant
             return 'cost_estimate';
         }
 
-        if ($contextData['products'] === [] && in_array($intent, [AiIntent::PRODUCT_SEARCH, AiIntent::PRODUCT_RECOMMENDATION], true)) {
+        if ($contextData['products'] === [] && in_array($intent, [AiIntent::PRODUCT_SEARCH, AiIntent::PRODUCT_RECOMMENDATION], true) === true) {
             return 'no_results';
         }
 
@@ -3570,7 +3570,7 @@ class AquilalaAssistant
         // plainly, and "no_results" is how the frontend knows to keep the prose
         // rather than reaching for a product carousel.
         if (($contextData['facts']['crops'] ?? null) === []
-            && in_array($intent, [AiIntent::CROP_DISCOVERY, AiIntent::CROP_SEARCH, AiIntent::CROP_RECOMMENDATION, AiIntent::SEASONAL_RECOMMENDATION], true)) {
+            && in_array($intent, [AiIntent::CROP_DISCOVERY, AiIntent::CROP_SEARCH, AiIntent::CROP_RECOMMENDATION, AiIntent::SEASONAL_RECOMMENDATION], true) === true) {
             return 'no_results';
         }
 
@@ -3709,7 +3709,7 @@ class AquilalaAssistant
 
             // If no title was provided, suggest one from the available clues
             // instead of asking the user to invent one.
-            if (empty($draft['data']['title'])) {
+            if (empty($draft['data']['title']) === true) {
                 $draft['data']['title'] = $this->suggestCalendarTitleWithAi($draft, '');
             }
 
@@ -3718,7 +3718,7 @@ class AquilalaAssistant
             if ($this->isCalendarTitleHelp($trimmed)) {
                 $suggestDraft = $draft;
 
-                if (! empty($suggestDraft['notes']) && is_array($suggestDraft['notes'])) {
+                if (empty($suggestDraft['notes']) === false && is_array($suggestDraft['notes']) === true) {
                     array_pop($suggestDraft['notes']);
                 }
 
@@ -3740,9 +3740,9 @@ class AquilalaAssistant
             // handle the message.
             if ($this->assistantIsGreetingFlexible($message)
                 || $this->assistantIsSystemHelp($message)
-                || (! $this->isCalendarTitleHelp($trimmed)
+                || ($this->isCalendarTitleHelp($trimmed) === false
                     && preg_match('/^(what|how|where|which|show|open|who|list|display|find|give|tell)\\b/i', trim($trimmed)) === 1)
-                || (! $this->isCalendarTitleHelp($trimmed)
+                || ($this->isCalendarTitleHelp($trimmed) === false
                     && preg_match('/\\?/', $trimmed) === 1
                     && preg_match('/\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}:\\d{2}\\b|\\btoday\\b|\\btomorrow\\b/i', $trimmed) !== 1)) {
                 $this->clearCalendarDraft($user);
@@ -3751,7 +3751,7 @@ class AquilalaAssistant
             }
 
             // If the user starts a brand-new scheduling request, reset.
-            if ($this->isCalendarCreateIntent($trimmed) && str_contains(mb_strtolower($trimmed), 'schedule a new')) {
+            if ($this->isCalendarCreateIntent($trimmed) && str_contains(mb_strtolower($trimmed), 'schedule a new') === true) {
                 $this->clearCalendarDraft($user);
 
                 return $this->handleCalendarAction($message, $user);
@@ -3762,7 +3762,7 @@ class AquilalaAssistant
 
             // Always suggest a title when one is missing, so the user is never
             // prompted to invent one.
-            if (empty($draft['data']['title'])) {
+            if (empty($draft['data']['title']) === true) {
                 $draft['data']['title'] = $this->suggestCalendarTitleWithAi($draft, '');
             }
 
@@ -3770,7 +3770,7 @@ class AquilalaAssistant
             if ($this->isCalendarTitleChangeIntent($trimmed)) {
                 $draft['data']['title'] = $this->suggestCalendarTitleWithAi($draft, $trimmed);
 
-                if (empty($draft['data']['title'])) {
+                if (empty($draft['data']['title']) === true) {
                     $draft['data']['title'] = $this->suggestCalendarTitle($draft, $trimmed);
                 }
             }
@@ -3780,7 +3780,7 @@ class AquilalaAssistant
             if ($this->isCalendarTitleHelp($trimmed)) {
                 $suggestDraft = $draft;
 
-                if (! empty($suggestDraft['notes']) && is_array($suggestDraft['notes'])) {
+                if (empty($suggestDraft['notes']) === false && is_array($suggestDraft['notes']) === true) {
                     array_pop($suggestDraft['notes']);
                 }
 
@@ -3828,13 +3828,13 @@ class AquilalaAssistant
      */
     private function updateCalendarDraft(array &$draft, string $message): void
     {
-        if (! isset($draft['notes']) || ! is_array($draft['notes'])) {
+        if (isset($draft['notes']) === false || is_array($draft['notes']) === false) {
             $draft['notes'] = [];
         }
 
         $trimmedMessage = trim($message);
 
-        if ($trimmedMessage !== '' && ! in_array($trimmedMessage, $draft['notes'], true)) {
+        if ($trimmedMessage !== '' && in_array($trimmedMessage, $draft['notes'], true) === false) {
             $draft['notes'][] = $trimmedMessage;
         }
 
@@ -3851,7 +3851,7 @@ class AquilalaAssistant
             'seminar' => AssociationEvent::TYPE_MEETING,
             'training'=> AssociationEvent::TYPE_MEETING,
         ] as $needle => $type) {
-            if (str_contains($lower, $needle)) {
+            if (str_contains($lower, $needle) === true) {
                 $data['event_type'] = $type;
                 break;
             }
@@ -3860,15 +3860,15 @@ class AquilalaAssistant
         // Date: YYYY-MM-DD (allow a natural "today"/"tomorrow" too).
         // Accept common misspellings ("tommorow", "tomorow") and Taglish
         // ("bukas", "ngayon") as well.
-        if (empty($data['event_date'])) {
+        if (empty($data['event_date']) === true) {
             if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $message, $m) === 1) {
                 $data['event_date'] = $m[1];
-            } elseif (str_contains($lower, 'today') || str_contains($lower, 'ngayon')) {
+            } elseif (str_contains($lower, 'today') === true || str_contains($lower, 'ngayon') === true) {
                 $data['event_date'] = now()->toDateString();
-            } elseif (str_contains($lower, 'tomorrow')
-                || str_contains($lower, 'tommorow')
-                || str_contains($lower, 'tomorow')
-                || str_contains($lower, 'bukas')) {
+            } elseif (str_contains($lower, 'tomorrow') === true
+                || str_contains($lower, 'tommorow') === true
+                || str_contains($lower, 'tomorow') === true
+                || str_contains($lower, 'bukas') === true) {
                 $data['event_date'] = now()->addDay()->toDateString();
             }
         }
@@ -3896,21 +3896,21 @@ class AquilalaAssistant
             $ampmTimes[] = sprintf('%02d:00', $hour);
         }
 
-        if (empty($timeMatches[1]) && $ampmTimes !== []) {
+        if (empty($timeMatches[1]) === true && $ampmTimes !== []) {
             $timeMatches[1] = $ampmTimes;
         }
 
-        if (! empty($timeMatches[1])) {
-            if (empty($data['start_time'])) {
+        if (empty($timeMatches[1]) === false) {
+            if (empty($data['start_time']) === true) {
                 $data['start_time'] = $timeMatches[1][0];
             }
-            if (empty($data['end_time']) && isset($timeMatches[1][1])) {
+            if (empty($data['end_time']) === true && isset($timeMatches[1][1]) === true) {
                 $data['end_time'] = $timeMatches[1][1];
             }
         }
 
         // Location: "at ..." (taken to end of line).
-        if (empty($data['location']) && preg_match('/\bat\s+([A-Za-z].+)$/iu', $message, $m) === 1) {
+        if (empty($data['location']) === true && preg_match('/\bat\s+([A-Za-z].+)$/iu', $message, $m) === 1) {
             $clean = trim($m[1]);
             if ($clean !== '') {
                 $data['location'] = mb_substr($clean, 0, 255);
@@ -3919,7 +3919,7 @@ class AquilalaAssistant
 
         // Title: prefer an explicit "title: ..." else use the first text turn
         // when nothing else has been captured.
-        if (empty($data['title'])) {
+        if (empty($data['title']) === true) {
             if (preg_match('/\btitle\s*[:=-]\s*(.+)$/iu', $message, $m) === 1) {
                 $data['title'] = trim($m[1]);
             } elseif ($data['event_date'] === null && $data['start_time'] === null) {
@@ -3944,13 +3944,13 @@ class AquilalaAssistant
 
         // If a title candidate still contains a date, trim it back to the
         // human-readable part before the date token.
-        if (! empty($data['title']) && preg_match('/^(.+?)\s+\d{4}-\d{2}-\d{2}/', $data['title'], $m) === 1) {
+        if (empty($data['title']) === false && preg_match('/^(.+?)\s+\d{4}-\d{2}-\d{2}/', $data['title'], $m) === 1) {
             $data['title'] = trim($m[1]);
         }
 
         // Any leftover free text (not date/time/location) can become a
         // short description, only if the user explicitly adds it.
-        if (empty($data['description'])
+        if (empty($data['description']) === true
             && preg_match('/\b(?:about|description|notes?)\s*[:=-]\s*(.+)$/iu', $message, $m) === 1) {
             $data['description'] = trim($m[1]);
         }
@@ -3961,19 +3961,19 @@ class AquilalaAssistant
         $data = $draft['data'];
 
         $missing = [];
-        if (empty($data['title'])) {
+        if (empty($data['title']) === true) {
             $missing[] = 'title';
         }
-        if (empty($data['event_date'])) {
+        if (empty($data['event_date']) === true) {
             $missing[] = 'date (YYYY-MM-DD)';
         }
 
         if ($missing !== []) {
             $ask = 'I can schedule that for you. Please provide the missing: ' . implode(', ', $missing) . '.';
 
-            if (empty($data['title'])) {
+            if (empty($data['title']) === true) {
                 $ask .= "\n\nWhat should the event be called?";
-            } elseif (empty($data['event_date'])) {
+            } elseif (empty($data['event_date']) === true) {
                 $ask .= "\n\nWhat date should it be on? (use YYYY-MM-DD; you may also say today or tomorrow)";
             }
 
@@ -4002,16 +4002,16 @@ class AquilalaAssistant
             '- **Date:** ' . $data['event_date'],
         ];
 
-        if (! empty($data['start_time'])) {
+        if (empty($data['start_time']) === false) {
             $lines[] = '- **Start time:** ' . $data['start_time']
                 . (empty($data['end_time']) ? '' : '  (end ' . $data['end_time'] . ')');
         }
 
-        if (! empty($data['location'])) {
+        if (empty($data['location']) === false) {
             $lines[] = '- **Location:** ' . $data['location'];
         }
 
-        if (! empty($data['description'])) {
+        if (empty($data['description']) === false) {
             $lines[] = '- **Description:** ' . $data['description'];
         }
 
@@ -4025,7 +4025,7 @@ class AquilalaAssistant
     {
         $data = $draft['data'];
 
-        if (empty($data['title']) || empty($data['event_date'])) {
+        if (empty($data['title']) === true || empty($data['event_date']) === true) {
             $this->setCalendarDraft($user, $draft);
 
             return $this->calendarResponse(
@@ -4091,7 +4091,7 @@ class AquilalaAssistant
             return true;
         }
 
-        if (str_contains($lower, 'tungkol sa') || str_contains($lower, 'about ')) {
+        if (str_contains($lower, 'tungkol sa') === true || str_contains($lower, 'about ') === true) {
             return true;
         }
 
@@ -4110,8 +4110,8 @@ class AquilalaAssistant
             return true;
         }
 
-        return str_contains($lower, 'help with title')
-            || str_contains($lower, 'suggest title')
+        return str_contains($lower, 'help with title') === true
+            || str_contains($lower, 'suggest title') === true
             || $lower === 'help'
             || $lower === 'help me';
     }
@@ -4125,7 +4125,7 @@ class AquilalaAssistant
     {
         $heuristic = $this->suggestCalendarTitle($draft, $hint);
 
-        if (! $this->llm->available()) {
+        if ($this->llm->available() === false) {
             return $heuristic;
         }
 
@@ -4180,7 +4180,7 @@ class AquilalaAssistant
         $parsed = json_decode($raw, true);
         $title = '';
 
-        if (is_array($parsed) && isset($parsed['title'])) {
+        if (is_array($parsed) === true && isset($parsed['title']) === true) {
             $title = trim((string) $parsed['title']);
         }
 
@@ -4213,27 +4213,27 @@ class AquilalaAssistant
 
         // Prefer a clear, human-readable title for common intents instead of
         // echoing the user's full sentence back as the title.
-        if (str_contains($raw, 'budget')) {
+        if (str_contains($raw, 'budget') === true) {
             return 'Budget review meeting';
         }
 
-        if (str_contains($raw, 'attendance')) {
+        if (str_contains($raw, 'attendance') === true) {
             return 'Attendance meeting';
         }
 
-        if (str_contains($raw, 'training') || str_contains($raw, 'seminar')) {
+        if (str_contains($raw, 'training') === true || str_contains($raw, 'seminar') === true) {
             return 'Training session';
         }
 
-        if (str_contains($raw, 'harvest') && str_contains($raw, 'report')) {
+        if (str_contains($raw, 'harvest') === true && str_contains($raw, 'report') === true) {
             return 'Harvest report review';
         }
 
-        if (str_contains($raw, 'updates') || str_contains($raw, 'update')) {
+        if (str_contains($raw, 'updates') === true || str_contains($raw, 'update') === true) {
             return 'Updates meeting';
         }
 
-        if (! empty($data['description'])) {
+        if (empty($data['description']) === false) {
             $words = preg_split('/\s+/u', trim((string) $data['description']));
             $candidate = implode(' ', array_slice($words ?: [], 0, 6));
 
@@ -4275,7 +4275,7 @@ class AquilalaAssistant
 
             $key = mb_strtolower($word);
 
-            if (in_array($key, $seen, true)) {
+            if (in_array($key, $seen, true) === true) {
                 continue;
             }
 

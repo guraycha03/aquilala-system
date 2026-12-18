@@ -113,7 +113,7 @@ class AiLlmClient
      */
     public function completeJson(array $messages, int $maxTokens = 2400, int $timeout = 60, ?string $model = null): ?array
     {
-        if (! $this->available() || $messages === []) {
+        if ($this->available() === false || $messages === []) {
             return null;
         }
 
@@ -132,7 +132,7 @@ class AiLlmClient
         // provider gets its own key, endpoint and model so a revoked key on
         // one side does not silence the assistant entirely.
         foreach ([$primary, $secondary] as $provider) {
-            if (! $this->hasKey($provider)) {
+            if ($this->hasKey($provider) === false) {
                 continue;
             }
 
@@ -149,7 +149,7 @@ class AiLlmClient
 
                 // Only reasoning models accept this. Sending it to a plain
                 // chat model is how a provider switch turns into a 400.
-                if (str_contains($resolvedModel, 'gpt-oss')) {
+                if (str_contains($resolvedModel, 'gpt-oss') === true) {
                     $payload['reasoning_effort'] = 'low';
                 }
 

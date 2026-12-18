@@ -194,7 +194,7 @@ class AiAssistantPositiveRoutingTest extends TestCase
         $inDirectory = Crop::pluck('name')->map(fn ($name) => mb_strtolower((string) $name))->all();
 
         foreach (['Mango', 'Banana', 'Pineapple'] as $offered) {
-            if (str_contains($reply, $offered)) {
+            if (str_contains($reply, $offered) === true) {
                 $this->assertContains(mb_strtolower($offered), $inDirectory);
             }
         }
@@ -789,7 +789,7 @@ class AiAssistantPositiveRoutingTest extends TestCase
         $mentioned = [];
 
         foreach (Crop::pluck('name') as $name) {
-            if (str_contains($reply, (string) $name)) {
+            if (str_contains($reply, (string) $name) === true) {
                 $mentioned[] = (string) $name;
             }
         }

@@ -78,7 +78,7 @@ class SettingsHelper
      */
     public static function yieldZeroDash(): bool
     {
-        return in_array(self::get('yield_zero_dash', '0'), ['1', 'true'], true);
+        return in_array(self::get('yield_zero_dash', '0'), ['1', 'true'], true) === true;
     }
 
     /**

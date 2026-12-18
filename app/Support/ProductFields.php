@@ -409,7 +409,7 @@ class ProductFields
             return 'select';
         }
 
-        if (in_array($field, ['manufacturing_date', 'expiration_date'], true)) {
+        if (in_array($field, ['manufacturing_date', 'expiration_date'], true) === true) {
             return 'date';
         }
 

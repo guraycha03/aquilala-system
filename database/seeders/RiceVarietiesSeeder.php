@@ -20,7 +20,7 @@ class RiceVarietiesSeeder extends Seeder
 
         $report = app(RiceVarietyImportService::class)->importNsicRegisteredRice($file);
 
-        if (isset($this->command)) {
+        if (isset($this->command) === true) {
             $this->command->info(
                 "Imported rice varieties: {$report['created']} created, {$report['updated']} updated, "
                 ."{$report['skipped']} skipped, {$report['total']} total."

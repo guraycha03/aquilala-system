@@ -354,9 +354,9 @@ class WeatherLogTest extends TestCase
             $messages = $request->data()['messages'] ?? [];
             $user = collect($messages)->firstWhere('role', 'user');
 
-            return is_array($user)
-                && str_contains((string) $user['content'], '"weather_events"')
-                && str_contains((string) $user['content'], 'Typhoon Kristine');
+            return is_array($user) === true
+                && str_contains((string) $user['content'], '"weather_events"') === true
+                && str_contains((string) $user['content'], 'Typhoon Kristine') === true;
         });
     }
 

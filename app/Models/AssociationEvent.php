@@ -95,7 +95,7 @@ class AssociationEvent extends Model
 
     public function isPast(): bool
     {
-        return $this->event_date?->lt(today());
+        return $this->event_date?->lt(today()) === true;
     }
 
     /**

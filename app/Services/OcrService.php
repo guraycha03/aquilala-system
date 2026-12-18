@@ -93,7 +93,7 @@ class OcrService
 
         $version = $this->run([$this->binaryPath(), '--version'], 15);
 
-        if ($version === null || ! $version->isSuccessful()) {
+        if ($version === null || $version->isSuccessful() === false) {
             return $this->available = false;
         }
 
@@ -123,7 +123,7 @@ class OcrService
 
         $process = $this->run([$this->binaryPath(), '--list-langs'], 15);
 
-        if ($process === null || ! $process->isSuccessful()) {
+        if ($process === null || $process->isSuccessful() === false) {
             return $this->languages = null;
         }
 
@@ -162,7 +162,7 @@ class OcrService
             throw new OcrException('The uploaded image file cannot be read.');
         }
 
-        if (! $this->isAvailable()) {
+        if ($this->isAvailable() === false) {
             throw new OcrException('The Tesseract OCR executable or its language data is not available on this server.');
         }
 
@@ -194,7 +194,7 @@ class OcrService
                 continue;
             }
 
-            if (! $process->isSuccessful()) {
+            if ($process->isSuccessful() === false) {
                 $lastError = trim((string) $process->getErrorOutput())
                     ?: 'Tesseract exited with code '.$process->getExitCode().'.';
 

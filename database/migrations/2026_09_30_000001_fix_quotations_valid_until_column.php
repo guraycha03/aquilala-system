@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! $this->isMysql()) {
+        if ($this->isMysql() === false) {
             return;
         }
 
@@ -19,7 +19,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! $this->isMysql()) {
+        if ($this->isMysql() === false) {
             return;
         }
 
@@ -36,6 +36,6 @@ return new class extends Migration
      */
     private function isMysql(): bool
     {
-        return in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true);
+        return in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true) === true;
     }
 };

@@ -123,7 +123,7 @@ class AccountActivationFlowTest extends TestCase
             return $mail->hasTo($user->email)
                 && $mail->otp !== $user->emailOtps()->first()->otp_hash
                 && preg_match('/^\d{6}$/', $mail->otp) === 1
-                && str_contains($mail->envelope()->subject, $mail->otp);
+                && str_contains($mail->envelope()->subject, $mail->otp) === true;
         });
 
         // The rendered body must actually build (shared OTP block component)

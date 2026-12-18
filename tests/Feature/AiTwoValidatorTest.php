@@ -207,7 +207,7 @@ class AiTwoValidatorTest extends TestCase
         $this->assertSame('accept', $result['verdict']);
 
         Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'openrouter.ai')
+            return str_contains($request->url(), 'openrouter.ai') === true
                 && $request->hasHeader('Authorization', 'Bearer or-test-key');
         });
     }
@@ -253,7 +253,7 @@ class AiTwoValidatorTest extends TestCase
             $messages = $data['messages'] ?? [];
             $system = $messages[0]['content'] ?? '';
 
-            return is_string($system) && str_contains($system, 'store_owner');
+            return is_string($system) === true && str_contains($system, 'store_owner') === true;
         });
     }
 
