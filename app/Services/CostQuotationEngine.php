@@ -94,6 +94,91 @@ class CostQuotationEngine
     const BUDGET_FLEX_MULTIPLIER = 2.0;
 
     /**
+     * Fit selected items to the budget cap and return the kept/deferred split.
+     */
+    private function fitItemsToBudget(array $items, float $subtotal, ?float $budgetCap, bool $budgetStrict): array
+    {
+        $fullPlanSubtotal = $subtotal;
+        $deferredItems = [];
+        $budgetCeiling = $budgetCap !== null
+            ? round($budgetCap * ($budgetStrict ? self::BUDGET_FLEX_MULTIPLIER : 1), 2)
+            : null;
+        $essentialMinimum = round(array_sum(array_column(
+            array_filter($items, fn (array $i) => $i['priority'] !== self::PRIORITY_OPTIONAL),
+            'subtotal'
+        )), 2);
+
+        if ($budgetCap !== null) {
+            $runningSubtotal = 0.0;
+            $kept = [];
+
+            if ($budgetStrict) {
+                $rank = [
+                    self::PRIORITY_ESSENTIAL   => 0,
+                    self::PRIORITY_SITUATIONAL => 1,
+                    self::PRIORITY_OPTIONAL    => 2,
+                ];
+                $candidates = $items;
+                usort($candidates, fn (array $a, array $b) =>
+                    [$rank[$a['priority']], $a['price_at_generation']]
+                    <=> [$rank[$b['priority']], $b['price_at_generation']]
+                );
+
+                foreach ($candidates as $item) {
+                    if ($runningSubtotal + $item['subtotal'] <= $budgetCeiling) {
+                        $kept[] = $item;
+                        $runningSubtotal += $item['subtotal'];
+                    } else {
+                        $deferredItems[] = $item;
+                    }
+                }
+            } else {
+                $optionalPool = [];
+                foreach ($items as $item) {
+                    if ($item['priority'] === self::PRIORITY_OPTIONAL) {
+                        $optionalPool[] = $item;
+                        continue;
+                    }
+                    $kept[] = $item;
+                    $runningSubtotal += $item['subtotal'];
+                }
+
+                foreach ($optionalPool as $item) {
+                    if ($runningSubtotal + $item['subtotal'] <= $budgetCap) {
+                        $kept[] = $item;
+                        $runningSubtotal += $item['subtotal'];
+                    } else {
+                        $deferredItems[] = $item;
+                    }
+                }
+            }
+
+            $order = array_flip(array_column($items, 'product_id'));
+            usort($kept, fn ($a, $b) => $order[$a['product_id']] <=> $order[$b['product_id']]);
+            usort($deferredItems, fn ($a, $b) => $order[$a['product_id']] <=> $order[$b['product_id']]);
+
+            foreach ($deferredItems as &$item) {
+                $item['adjustments'][] = 'Deferred to fit your budget - add it when your budget allows';
+            }
+            unset($item);
+
+            $items = $kept;
+            $subtotal = round($runningSubtotal, 2);
+        }
+
+        return [
+            'items' => $items,
+            'subtotal' => $subtotal,
+            'full_plan_subtotal' => $fullPlanSubtotal,
+            'budget_cap' => $budgetCap,
+            'budget_strict' => $budgetStrict,
+            'budget_ceiling' => $budgetCeiling,
+            'essential_minimum' => $essentialMinimum,
+            'deferred_items' => $deferredItems,
+        ];
+    }
+
+    /**
      * Main entry point: compute a complete cost quotation.
      *
      * @param array $input {
@@ -256,112 +341,18 @@ class CostQuotationEngine
             $subtotal += $lineSubtotal;
         }
 
-        // ─── 4.5 Budget Fitting ──────────────────────────────────
-        // Two modes, both stated on the quotation — never silently:
-        //
-        // Informational (default): essentials and condition-justified
-        // lines always stay — no crop without them — and optional crop
-        // protection is added in recommended order until the budget is
-        // reached; the rest are deferred: still recorded on the
-        // quotation, but excluded from the fitted total.
-        //
-        // Strict ("fit suggestions to my budget"): every line competes
-        // for the budget in priority order, so the included set is built
-        // inside the cap from the start — if not even the essentials
-        // fit, nothing is priced and the shortfall says what the plan
-        // needs instead.
-        //
-        // Contingencies below then apply to what the farmer will
-        // actually spend.
-        $fullPlanSubtotal = $subtotal;
+        // 4.5 Budget Fitting
         $budgetCap = isset($input['budget_cap']) && $input['budget_cap'] !== null
             ? round((float) $input['budget_cap'], 2)
             : null;
         $budgetStrict = filter_var($input['budget_strict'] ?? false, FILTER_VALIDATE_BOOL);
-        $deferredItems = [];
-
-        // The hard ceiling fitting works against: the stated budget, or
-        // twice it while "fit suggestions to my budget" is on.
-        $budgetCeiling = $budgetCap !== null
-            ? round($budgetCap * ($budgetStrict ? self::BUDGET_FLEX_MULTIPLIER : 1), 2)
-            : null;
-
-        // The essential floor of the full plan (seeds, fertilizer, and any
-        // condition-justified lines) — used to explain an unreachable budget.
-        $essentialMinimum = round(array_sum(array_column(
-            array_filter($items, fn (array $i) => $i['priority'] !== self::PRIORITY_OPTIONAL),
-            'subtotal'
-        )), 2);
-
-        if ($budgetCap !== null) {
-            $runningSubtotal = 0.0;
-            $kept           = [];
-
-            if ($budgetStrict) {
-                // Strict fit: every line competes for the budget in a
-                // transparent order — essentials first, then the lines the
-                // field conditions justify, then crop protection; cheapest
-                // first within a tier so the budget buys as much as it can.
-                // Nothing is added once the flexible ceiling (twice the
-                // stated budget) is reached.
-                $rank = [
-                    self::PRIORITY_ESSENTIAL   => 0,
-                    self::PRIORITY_SITUATIONAL => 1,
-                    self::PRIORITY_OPTIONAL    => 2,
-                ];
-                $candidates = $items;
-                usort($candidates, fn (array $a, array $b) =>
-                    [$rank[$a['priority']], $a['price_at_generation']]
-                    <=> [$rank[$b['priority']], $b['price_at_generation']]
-                );
-
-                foreach ($candidates as $item) {
-                    if ($runningSubtotal + $item['subtotal'] <= $budgetCeiling) {
-                        $kept[] = $item;
-                        $runningSubtotal += $item['subtotal'];
-                    } else {
-                        $deferredItems[] = $item;
-                    }
-                }
-            } else {
-                // Informational fit: essentials and condition-justified lines
-                // always stay — no crop without them — and optional crop
-                // protection is added in recommended order while it fits.
-                $optionalPool = [];
-
-                foreach ($items as $item) {
-                    if ($item['priority'] === self::PRIORITY_OPTIONAL) {
-                        $optionalPool[] = $item;
-                        continue;
-                    }
-                    $kept[] = $item;
-                    $runningSubtotal += $item['subtotal'];
-                }
-
-                foreach ($optionalPool as $item) {
-                    if ($runningSubtotal + $item['subtotal'] <= $budgetCap) {
-                        $kept[] = $item;
-                        $runningSubtotal += $item['subtotal'];
-                    } else {
-                        $deferredItems[] = $item;
-                    }
-                }
-            }
-
-            // Keep the engine's original line order for display, and say so
-            // on every deferred line so the deferral is never silent.
-            $order = array_flip(array_column($items, 'product_id'));
-            usort($kept,         fn ($a, $b) => $order[$a['product_id']] <=> $order[$b['product_id']]);
-            usort($deferredItems, fn ($a, $b) => $order[$a['product_id']] <=> $order[$b['product_id']]);
-
-            foreach ($deferredItems as &$item) {
-                $item['adjustments'][] = 'Deferred to fit your budget — add it when your budget allows';
-            }
-            unset($item);
-
-            $items    = $kept;
-            $subtotal = round($runningSubtotal, 2);
-        }
+        $budgetFit = $this->fitItemsToBudget($items, $subtotal, $budgetCap, $budgetStrict);
+        $items = $budgetFit['items'];
+        $subtotal = $budgetFit['subtotal'];
+        $fullPlanSubtotal = $budgetFit['full_plan_subtotal'];
+        $budgetCeiling = $budgetFit['budget_ceiling'];
+        $essentialMinimum = $budgetFit['essential_minimum'];
+        $deferredItems = $budgetFit['deferred_items'];
 
         // ─── 5. Weather-Specific Contingency Fees ──────────────────
         $weatherContingency = 0.0;
