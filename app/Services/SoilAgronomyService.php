@@ -87,12 +87,12 @@ class SoilAgronomyService
         $moistureRanges = self::SOIL_MOISTURE_RANGES[$soilType];
         $seasonRange = $season === 'wet' ? $moistureRanges['wet_season'] : $moistureRanges['dry_season'];
         
-        // Current moisture with some variation
-        $moisture = rand($seasonRange['min'], $seasonRange['max']);
+        // Current moisture with some variation (secure random)
+        $moisture = random_int($seasonRange['min'], $seasonRange['max']);
         
         // Apply time-of-day effect (slightly drier in afternoon due to evaporation)
         if ($hourOfDay >= 11 && $hourOfDay <= 15) {
-            $moisture = max($seasonRange['min'], $moisture - rand(2, 5));
+            $moisture = max($seasonRange['min'], $moisture - random_int(2, 5));
         }
 
         // Determine soil moisture status
@@ -101,11 +101,11 @@ class SoilAgronomyService
         // ─── Soil Surface Temperature ──────────────────────────────
         $tempAdjustment = self::SOIL_TEMP_ADJUSTMENT[$soilType];
         $offset = $isDaytime ? $tempAdjustment['day_offset'] : $tempAdjustment['night_offset'];
-        $soilTemp = round($ambientTemp + $offset + (rand(-10, 10) / 10), 1);
+        $soilTemp = round($ambientTemp + $offset + (random_int(-10, 10) / 10), 1);
 
         // ─── Evapotranspiration (ET) ───────────────────────────────
         $etRange = self::ET_RANGES[$season];
-        $baseET = round(($etRange['min'] + $etRange['max']) / 2 + rand(-50, 50) / 100, 2);
+        $baseET = round(($etRange['min'] + $etRange['max']) / 2 + random_int(-50, 50) / 100, 2);
         
         // Adjust ET based on current conditions
         if ($isDaytime && $hourOfDay >= 10 && $hourOfDay <= 15) {

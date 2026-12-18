@@ -42,7 +42,7 @@ class AiSuggestionPicker
 
             // Same crop, season and candidates usually mean the same answer;
             // cache the valid reply so repeat quotations do not pay the call.
-            $cacheKey = 'ai_input_picks:' . md5(json_encode([
+            $cacheKey = 'ai_input_picks:' . sha256(json_encode([
                 strtolower($cropType),
                 $season,
                 array_column($candidates, 'id'),

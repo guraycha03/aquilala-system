@@ -161,7 +161,7 @@ fi
 # ---------- PHP dependencies -------------------------------------------------
 cd "$APP_DIR"
 log "Installing PHP dependencies (composer) ..."
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+composer install --no-dev --optimize-autoloader --no-interaction --no-progress --ignore-scripts
 
 # ---------- Frontend build ---------------------------------------------------
 if [ -f package-lock.json ]; then

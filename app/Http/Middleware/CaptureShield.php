@@ -52,6 +52,13 @@ class CaptureShield
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // The capture shield is useful in production, but it blocks local
+        // screenshot/snipping workflows by covering the page on window blur.
+        // Skip it in local development.
+        if (app()->environment('local')) {
+            return $next($request);
+        }
+
         // BEFORE the response is rendered so every view in this request —
         // the layout included — can read it.
         view()->share('captureShield', true);

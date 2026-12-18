@@ -542,7 +542,6 @@ body:has(.chat-page) {
     box-shadow: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-}
 
 .chat-input-wrapper:focus-within {
     border-color: var(--aq-sage-500, #648268);

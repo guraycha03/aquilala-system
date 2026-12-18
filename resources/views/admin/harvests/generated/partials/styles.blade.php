@@ -422,7 +422,14 @@
     font-size: 18px; line-height: 1; cursor: pointer;
   }
   .ahr-ai-close:hover { background: var(--ahr-surface-sunken); color: var(--ahr-ink); }
-  .ahr-ai-body { flex: 1; overflow-y: auto; padding: 20px 22px 24px; }
+  .ahr-ai-body { flex: 1; overflow-y: auto; padding: 20px 22px 24px; scrollbar-width: thin; scrollbar-color: #c9d8c8 transparent; }
+  .ahr-ai-body::-webkit-scrollbar { width: 6px; }
+  .ahr-ai-body::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+  .ahr-ai-body::-webkit-scrollbar-thumb { background: #c9d8c8; border-radius: 999px; }
+  .ahr-ai-body::-webkit-scrollbar-thumb:hover { background: #9fb3a1; }
+  html[data-theme="dark"] .ahr-ai-body { scrollbar-color: #4a5f50 transparent; }
+  html[data-theme="dark"] .ahr-ai-body::-webkit-scrollbar-thumb { background: #4a5f50; }
+  html[data-theme="dark"] .ahr-ai-body::-webkit-scrollbar-thumb:hover { background: #6b8572; }
   .ahr-ai-text { margin: 0; font-size: 13px; line-height: 1.75; color: var(--ahr-ink); white-space: pre-line; }
   .ahr-ai-intro { margin: 0; }
   .ahr-ai-kicker { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ahr-primary); }
