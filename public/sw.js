@@ -86,12 +86,31 @@ const PAGE_RETRY_DELAY_MS = 400;
 function fetchWithTimeout(request, timeoutMs) {
     // Final gate at the HTTP call site itself: never hand a URL we did not
     // originate to the network layer, no matter which strategy got here.
-    if (!isSameOrigin(request.url)) {
-        return Promise.reject(new Error('cross-origin-request-blocked'));
+    let safeRequestUrl;
+    try {
+        const parsed = new URL(request.url, self.location.origin);
+        if (parsed.origin !== self.location.origin) {
+            return Promise.reject(new Error('cross-origin-request-blocked'));
+        }
+        safeRequestUrl = parsed.href;
+    } catch (err) {
+        return Promise.reject(new Error('invalid-request-url'));
     }
+
+    const safeRequest = new Request(safeRequestUrl, {
+        method: 'GET',
+        headers: request.headers,
+        credentials: request.credentials,
+        cache: request.cache,
+        redirect: request.redirect,
+        referrer: request.referrer,
+        referrerPolicy: request.referrerPolicy,
+        integrity: request.integrity,
+    });
+
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('network-timeout')), timeoutMs);
-        fetch(request).then(
+        fetch(safeRequest).then(
             (res) => { clearTimeout(timer); resolve(res); },
             (err) => { clearTimeout(timer); reject(err); }
         );

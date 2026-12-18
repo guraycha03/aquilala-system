@@ -246,6 +246,9 @@ function addAttr(raw, decls) {
 function walk(dir) {
     const safeDir = resolveWithin(VIEWS, dir);
     for (const e of fs.readdirSync(safeDir, { withFileTypes: true })) {
+        if (e.name.includes('..') || e.name.includes('/') || e.name.includes('\\')) {
+            continue;
+        }
         const full = resolveWithin(VIEWS, path.join(safeDir, e.name));
         if (e.isDirectory()) walk(full);
         else if (e.name.endsWith('.blade.php')) scan(fs.readFileSync(full, 'utf8'));
