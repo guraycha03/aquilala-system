@@ -166,8 +166,18 @@ class StoreCatalogSeeder extends Seeder
 
     private function catalog(): array
     {
+        return array_merge(
+            $this->catalogFertilizers(),
+            $this->catalogSeeds(),
+            $this->catalogCropProtection(),
+            $this->catalogTools(),
+            $this->catalogFeed(),
+        );
+    }
+
+    private function catalogFertilizers(): array
+    {
         return [
-            // ══════════════════════════════════════════════════════
             // FERTILIZERS & SOIL AMENDMENTS
             // ══════════════════════════════════════════════════════
             [
@@ -558,6 +568,12 @@ class StoreCatalogSeeder extends Seeder
             ],
 
             // ══════════════════════════════════════════════════════
+        ];
+    }
+
+    private function catalogSeeds(): array
+    {
+        return [
             // SEEDS & PLANTING MATERIALS
             // ══════════════════════════════════════════════════════
             [
@@ -894,6 +910,12 @@ class StoreCatalogSeeder extends Seeder
             ],
 
             // ══════════════════════════════════════════════════════
+        ];
+    }
+
+    private function catalogCropProtection(): array
+    {
+        return [
             // CROP PROTECTION
             // ══════════════════════════════════════════════════════
             [
@@ -1142,6 +1164,12 @@ class StoreCatalogSeeder extends Seeder
             ],
 
             // ══════════════════════════════════════════════════════
+        ];
+    }
+
+    private function catalogTools(): array
+    {
+        return [
             // FARM TOOLS, IRRIGATION & EQUIPMENT
             // ══════════════════════════════════════════════════════
             [
@@ -1241,6 +1269,12 @@ class StoreCatalogSeeder extends Seeder
             ],
 
             // ══════════════════════════════════════════════════════
+        ];
+    }
+
+    private function catalogFeed(): array
+    {
+        return [
             // ANIMAL FEED & POST-HARVEST
             // ══════════════════════════════════════════════════════
             [
