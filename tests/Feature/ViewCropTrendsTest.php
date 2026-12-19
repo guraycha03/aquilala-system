@@ -56,7 +56,7 @@ class ViewCropTrendsTest extends TestCase
 
         $quotation = Quotation::create([
             'user_id'              => $farmer->id,
-            'quotation_number'     => 'QT-'.strtoupper(substr(md5(uniqid('', true)), 0, 8)),
+            'quotation_number'     => 'QT-'.strtoupper(substr(bin2hex(random_bytes(4)), 0, 8)),
             'crop_type'            => $crop,
             'variety'              => 'NSIC Rc 222',
             'variety_key'          => 'nsic-rc-222',

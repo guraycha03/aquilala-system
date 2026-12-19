@@ -63,7 +63,7 @@ class QuotationExpiryTest extends TestCase
     {
         $quotation = Quotation::create([
             'user_id'              => $this->farmer->id,
-            'quotation_number'     => 'QT-' . strtoupper(substr(md5(uniqid('', true)), 0, 8)),
+            'quotation_number'     => 'QT-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8)),
             'crop_type'            => 'Rice',
             'season'               => 'wet',
             'land_area'            => 1.0,
